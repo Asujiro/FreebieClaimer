@@ -1,0 +1,155 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FreebieClaimer.Views.MainWindow"
+        Title="Freebie Claimer"
+        Width="1040"
+        Height="620"
+        MinWidth="860"
+        MinHeight="500"
+        Background="#FF0C0D10"
+        Foreground="#FFE7ECF5">
+    <Grid Margin="20" ColumnDefinitions="230,16,*">
+        <Border Grid.Column="0" Background="#FF14161B" CornerRadius="12" Padding="14">
+            <Grid RowDefinitions="Auto,Auto,*,Auto">
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4,2,0,20">
+                    <Border Width="34" Height="34" CornerRadius="9" Background="#FF246BCE" Margin="0,0,9,0">
+                        <TextBlock Text="FG" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="Freebie Claimer"
+                               FontSize="15"
+                               FontWeight="Bold"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <TextBlock Grid.Row="1" Text="YOUR STORES" FontSize="10" FontWeight="Bold" Foreground="#FF89909E" Margin="4,0,0,9" />
+
+                <StackPanel Grid.Row="2" Spacing="6">
+                    <Button Name="SteamLoginButton" Width="202" Height="44" Padding="8,4" HorizontalContentAlignment="Stretch" Click="LoginButton_Click">
+                        <Grid ColumnDefinitions="38,*,58">
+                            <Border Width="27" Height="27" CornerRadius="7" Background="#FF173A58" Margin="0,0,7,0">
+                                <Grid>
+                                    <TextBlock Name="SteamIconFallback" Text="S" FontSize="14" FontWeight="Bold" Foreground="#FF9BD2F5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Name="SteamStoreIcon" Width="24" Height="24" IsVisible="False" />
+                                </Grid>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="Steam" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Name="SteamLoginState" Text="Offline" FontSize="10" Foreground="#FF89909E" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Button>
+                    <Button Name="GogLoginButton" Width="202" Height="44" Padding="8,4" HorizontalContentAlignment="Stretch" Click="LoginButton_Click">
+                        <Grid ColumnDefinitions="38,*,58">
+                            <Border Width="27" Height="27" CornerRadius="7" Background="#FF36254F" Margin="0,0,7,0">
+                                <Grid>
+                                    <TextBlock Name="GogIconFallback" Text="G" FontSize="14" FontWeight="Bold" Foreground="#FFD5B7FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Name="GogStoreIcon" Width="24" Height="24" IsVisible="False" />
+                                </Grid>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="GOG" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Name="GogLoginState" Text="Offline" FontSize="10" Foreground="#FF89909E" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Button>
+                    <Button Name="TwitchLoginButton" Width="202" Height="44" Padding="8,4" HorizontalContentAlignment="Stretch" Click="LoginButton_Click">
+                        <Grid ColumnDefinitions="38,*,58">
+                            <Border Width="27" Height="27" CornerRadius="7" Background="#FF39265D" Margin="0,0,7,0">
+                                <Grid>
+                                    <TextBlock Name="PrimeIconFallback" Text="P" FontSize="14" FontWeight="Bold" Foreground="#FFD5B7FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Name="PrimeStoreIcon" Width="24" Height="24" IsVisible="False" />
+                                </Grid>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="Twitch Prime" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Name="PrimeLoginState" Text="Offline" FontSize="10" Foreground="#FF89909E" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Button>
+                    <Button Name="EpicLoginButton" Width="202" Height="44" Padding="8,4" HorizontalContentAlignment="Stretch" Click="LoginButton_Click">
+                        <Grid ColumnDefinitions="38,*,58">
+                            <Border Width="27" Height="27" CornerRadius="7" Background="#FF273246" Margin="0,0,7,0">
+                                <Grid>
+                                    <TextBlock Name="EpicIconFallback" Text="E" FontSize="14" FontWeight="Bold" Foreground="#FFE7ECF5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Name="EpicStoreIcon" Width="24" Height="24" IsVisible="False" />
+                                </Grid>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="Epic Games" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Name="EpicLoginState" Text="Offline" FontSize="10" Foreground="#FF89909E" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+
+                <Button Grid.Row="3" Name="SettingsButton" Height="38" Margin="0,14,0,0" Padding="8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="OptionsButton_Click">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                        <TextBlock Text="⚙" FontSize="16" VerticalAlignment="Center" />
+                        <TextBlock Text="Settings" FontSize="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,2,2,18">
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="Available games" FontSize="22" FontWeight="Bold" />
+                    <TextBlock Text="Free offers across your connected stores" FontSize="12" Foreground="#FF89909E" />
+                </StackPanel>
+                <Button Grid.Column="1" Name="SearchButton" Height="36" MinWidth="126" Padding="10,4" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Background="#FF1769D2" BorderBrush="#FF287CE4" Click="SearchButton_Click">
+                    <Grid ColumnDefinitions="24,Auto" VerticalAlignment="Center">
+                        <TextBlock Text="↻" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="Scan stores" FontSize="12" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+            </Grid>
+
+            <Border Grid.Row="1" Background="#FF131519" BorderBrush="#FF252932" BorderThickness="1" CornerRadius="10" Padding="1">
+                <DataGrid Name="GamesDataGrid"
+                          ItemsSource="{Binding FreeGames}"
+                          AutoGenerateColumns="False"
+                          CanUserReorderColumns="True"
+                          CanUserResizeColumns="True"
+                          CanUserSortColumns="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          Background="#FF131519"
+                          RowBackground="#FF15171C"
+                          BorderThickness="0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="STORE" Width="120" Binding="{Binding StoreName}" />
+                        <DataGridTextColumn Header="GAME" Width="*" MinWidth="160" Binding="{Binding Name}" />
+                        <DataGridTemplateColumn Header="OFFER URL" Width="2*" MinWidth="180">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Click="OpenGameUrl_Click"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="4,2"
+                                            HorizontalContentAlignment="Left"
+                                            ToolTip.Tip="Open offer in browser">
+                                        <TextBlock Text="{Binding Url}"
+                                                   Foreground="#FF5AA9FF"
+                                                   TextDecorations="Underline"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Button>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridCheckBoxColumn Header="CLAIMED" Width="110" CanUserSort="False" Binding="{Binding IsClaimed}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="2,14,2,0">
+                <StackPanel Spacing="6" VerticalAlignment="Center" Margin="0,0,18,0">
+                    <TextBlock Name="StatusText" Text="Ready" FontSize="11" Foreground="#FFB8C6DC" />
+                    <ProgressBar Grid.Row="1"
+                                 Name="WorkProgressBar"
+                                 IsIndeterminate="True"
+                                 IsVisible="False"
+                                 Height="3"
+                                 Margin="0,2,0,0"
+                                 Background="#FF20242D"
+                                 Foreground="#FF287CE4" />
+                </StackPanel>
+                <Button Grid.Column="1" Grid.RowSpan="2" Name="ClaimButton" Content="Claim all games" Height="36" MinWidth="142" Padding="10,4" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Background="#FF1769D2" BorderBrush="#FF287CE4" Margin="16,0,0,0" Click="ClaimAllButton_Click" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

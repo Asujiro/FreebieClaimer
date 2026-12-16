@@ -1,0 +1,50 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FreebieClaimer.App"
+             RequestedThemeVariant="Dark">
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="#FFE7ECF5" />
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="Foreground" Value="#FFE7ECF5" />
+            <Setter Property="Background" Value="#FF17191F" />
+            <Setter Property="BorderBrush" Value="#FF2A3955" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="9,5" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button:pointerover">
+            <Setter Property="Background" Value="#FF202733" />
+            <Setter Property="BorderBrush" Value="#FF41618F" />
+        </Style>
+        <Style Selector="Button:pressed">
+            <Setter Property="Background" Value="#FF101A2B" />
+        </Style>
+        <Style Selector="Button:disabled">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#FF101216" />
+            <Setter Property="Foreground" Value="#FFE7ECF5" />
+            <Setter Property="BorderBrush" Value="#FF2A3955" />
+            <Setter Property="Padding" Value="10,8" />
+        </Style>
+        <Style Selector="DataGrid">
+            <Setter Property="Foreground" Value="#FFE7ECF5" />
+            <Setter Property="RowBackground" Value="#FF15171C" />
+            <Setter Property="GridLinesVisibility" Value="Horizontal" />
+            <Setter Property="HorizontalGridLinesBrush" Value="#FF253149" />
+            <Setter Property="BorderBrush" Value="#FF253149" />
+        </Style>
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="Background" Value="#FF1B1E25" />
+            <Setter Property="Foreground" Value="#FFB8C6DC" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+    </Application.Styles>
+</Application>
