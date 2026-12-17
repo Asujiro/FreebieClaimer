@@ -122,6 +122,7 @@ namespace FreebieClaimer.Stores
                 switch (game.SubStore)
                 {
                     case SubStoreType.Epic:
+                        await claimBtn.ScrollIntoViewIfNeededAsync();
                         await claimBtn.ClickAsync(new() { Timeout = 5000 });
                         await page.WaitForTimeoutAsync(3000);
                         await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
@@ -137,6 +138,7 @@ namespace FreebieClaimer.Stores
                             game.IsClaimed = false;
                             return false;
                         }
+                        await claimBtn.ScrollIntoViewIfNeededAsync();
                         await claimBtn.ClickAsync(new() { Timeout = 5000 });
                         await page.WaitForTimeoutAsync(3000);
                         await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
@@ -151,6 +153,7 @@ namespace FreebieClaimer.Stores
                         return await ClaimGogAsync(redirectUrl, game);
 
                     case SubStoreType.Luna:
+                        await claimBtn.ScrollIntoViewIfNeededAsync();
                         await claimBtn.ClickAsync(new() { Timeout = 5000 });
                         await page.WaitForTimeoutAsync(3000);
                         await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
@@ -163,6 +166,7 @@ namespace FreebieClaimer.Stores
                 }
             }catch(Exception ex)
             {
+                Console.WriteLine($"[Luna] Claim error for '{game.Name}': {ex.Message}");
                 Debug.WriteLine($"[LUNA] Claim error: {ex.Message}");
                 game.IsClaimed = false;
                 return false;

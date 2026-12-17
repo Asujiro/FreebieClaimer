@@ -82,7 +82,8 @@ namespace FreebieClaimer.Utils
                         {
                             Headless = headless,
                             ExecutablePath = browserPath,
-                            Args = launchArgs
+                            Args = launchArgs,
+                            ViewportSize = new ViewportSize { Width = 1280, Height = 800 }
                         });
                 }
 
@@ -93,7 +94,10 @@ namespace FreebieClaimer.Utils
                     Args = launchArgs
                 });
 
-                var context = await browser.NewContextAsync();
+                var context = await browser.NewContextAsync(new BrowserNewContextOptions
+                {
+                    ViewportSize = new ViewportSize { Width = 1280, Height = 800 }
+                });
                 ContextBrowsers.TryAdd(context, browser);
                 return context;
             }
