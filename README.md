@@ -1,6 +1,6 @@
 # Freebie Claimer
 
-A cross-platform desktop application for automatically claiming free games from Epic Games, Steam, GOG, and Twitch Prime.
+A cross-platform desktop application for automatically claiming free games from Epic Games, Steam, GOG, and Amazon Luna.
 
 ## Features
 

@@ -30,7 +30,7 @@ namespace FreebieClaimer.Services
                 new SteamStore(Settings),
                 new EpicGamesStore(Settings),
                 gogStore,
-                new TwitchPrime(Settings, gogStore)
+                new Luna(Settings, gogStore)
             };
         }
 
@@ -278,6 +278,6 @@ namespace FreebieClaimer.Services
         }
 
         private static string GetStoreDisplayName(StoreType storeType) =>
-            storeType == StoreType.AmazonPrime ? "Twitch Prime" : storeType.ToString();
+            storeType == StoreType.Luna ? "Amazon Luna" : storeType.ToString();
     }
 }

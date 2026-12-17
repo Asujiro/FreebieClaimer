@@ -56,8 +56,8 @@ namespace FreebieClaimer.Stores
                     freeGames.Add(new GameInfo
                     {
                         Store = StoreType,
-                        Name = giveaway.GetProperty("title").GetString(),
-                        Url = giveaway.GetProperty("open_giveaway").GetString(),
+                        Name = giveaway.GetProperty("title").GetString() ?? string.Empty,
+                        Url = giveaway.GetProperty("open_giveaway").GetString() ?? string.Empty,
                         IsClaimed = false
                     });
                 }

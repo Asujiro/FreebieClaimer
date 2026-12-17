@@ -1,6 +1,7 @@
 ﻿
 using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using FreebieClaimer.Interfaces;
 using FreebieClaimer.Models;
@@ -11,18 +12,18 @@ using Microsoft.Playwright;
 namespace FreebieClaimer.Stores
 {
     /// <summary>Handles game discovery, claiming, and login checks for Amazon Luna offers.</summary>
-    internal class TwitchPrime : IGameStores
+    internal class Luna : IGameStores
     {
 
         private readonly GogStore _gogStore;
         private readonly AppSettings _settings;
         public bool IsLoggedIn { get; private set; }
-
-        public StoreType StoreType => StoreType.AmazonPrime;
+        private readonly string apiURL = "https://api.asujiro.com/luna/games"; 
+        public StoreType StoreType => StoreType.Luna;
         private readonly string _userDataDir;
         private string _domainEnding;
         private readonly string _claimBtnLocator = "button[data-a-target=\"buy-box_call-to-action\"]";
-        public TwitchPrime(AppSettings settings, GogStore gogStore)
+        public Luna(AppSettings settings, GogStore gogStore)
         {
             _gogStore = gogStore;
             _settings = settings;
@@ -35,59 +36,43 @@ namespace FreebieClaimer.Stores
         public async Task<List<GameInfo>> FetchFreeGamesAsync()
         {
             List<GameInfo> freeGames = new List<GameInfo>();
-            string url = "https://luna.amazon.com/claims/home";
-            string baseUrl = "https://luna.amazon.com";
-            var context = await BrowserUtils.OpenBrowserAsync(_settings.CustomBrowserPath, headless: true, _settings.BrowserEngine, null);
+            var candidates = new List<(string Title, string url, string SubStore)>();
 
             try
             {
-                var page = await BrowserUtils.GetCleanPageAsync(context);
-                await page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+                
+                string jsonResponse = await HttpUtils.Client.GetStringAsync(apiURL);
 
-                try
+
+
+                using (var jsonDoc = JsonDocument.Parse(jsonResponse))
                 {
-                    var offerBtnSelector = "button[data-a-target='offer-filter-button-Game']";
-                    var offerBtn = page.Locator(offerBtnSelector).Filter(new() { Has = page.Locator("visible=true") }).First;
-                    await offerBtn.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 6000 });
-                    await offerBtn.ScrollIntoViewIfNeededAsync();
-                    await offerBtn.ClickAsync();
-                    Debug.WriteLine("[Twitch] Button clicked!");
+                    var root = jsonDoc.RootElement;
+
+                    foreach (var game in root.EnumerateArray())
+                    {
+                        string title = game.TryGetProperty("name", out var nameElement) ? nameElement.GetString() ?? string.Empty : string.Empty;
+                        string openUrl = game.TryGetProperty("url", out var urlElement) ? urlElement.GetString() ?? string.Empty : string.Empty;
+                        string subStore = game.TryGetProperty("store", out var storeElement) ? storeElement.GetString() ?? "Other" : "Other";
+
+                        candidates.Add((title, openUrl, subStore));
+                    }
                 }
-                catch (Exception ex)
+                
+
+
+                foreach (var candidate in candidates)
                 {
-                    Debug.WriteLine($"[Twitch] Can't click offer button: {ex.Message}");
-                }
 
-                var offerGridSelector = "div[data-a-target='offer-list-FGWP_FULL']";
-                var offerGrid = page.Locator(offerGridSelector).First;
-                await offerGrid.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 6000 });
-
-                var cards = await offerGrid.Locator(".offer-list__content__grid > .tw-block").AllAsync();
-
-                foreach (var card in cards)
-                {
-                    await card.ScrollIntoViewIfNeededAsync();
-                    var title = await card.Locator("h3").First.InnerTextAsync();
-                    var partUrl = await card.Locator("a").First.GetAttributeAsync("href");
-
-                    var currentUri = new Uri(page.Url);
-                    string activeTld = currentUri.Host.Split('.').Last();
-
-                    string targetGameUrl = Regex.Replace(
-                        baseUrl,
-                        @"amazon\.(com\.[a-z]{2}|co\.[a-z]{2}|[a-z]{2,3})",
-                        $"amazon.{activeTld}"
-                    );
-
-                    string localizedGameUrl = NormalizeUrlToTld(targetGameUrl + partUrl, _domainEnding);
-                    Debug.WriteLine($"[Twitch] Navigating to: {localizedGameUrl}");
+                    string localizedGameUrl = NormalizeUrlToTld(candidate.url, _domainEnding);
 
                     freeGames.Add(new GameInfo
                     {
                         Store = StoreType,
-                        Name = title,
+                        Name = candidate.Title,
                         Url = localizedGameUrl,
-                        IsClaimed = false
+                        IsClaimed = false,
+                        SubStore = ParseSubStore(candidate.SubStore)
                     });
                 }
 
@@ -95,15 +80,27 @@ namespace FreebieClaimer.Stores
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[Twitch] Error fetching games: {ex}");
+                Debug.WriteLine($"[Luna] Error fetching games: {ex}");
                 throw;
             }
             finally
             {
-                await BrowserUtils.CloseBrowserAsync(context);
+                Debug.WriteLine($"[Luna] Fetched {freeGames.Count} free games.");
             }
         }
 
+        public SubStoreType ParseSubStore(string subStore)
+        {
+            return subStore.ToLower() switch
+            {
+                "luna" => SubStoreType.Luna,
+                "ubisoft" => SubStoreType.Ubisoft,
+                "gog" => SubStoreType.Gog,
+                "ea" => SubStoreType.Ea,
+                "epic" => SubStoreType.Epic,
+                _ => SubStoreType.Other
+            };
+        }
         public async Task<bool> ClaimGameAsync(GameInfo game)
         {
             var context = await BrowserUtils.OpenBrowserAsync(_settings.CustomBrowserPath, headless: true, _settings.BrowserEngine, _userDataDir);
@@ -121,24 +118,22 @@ namespace FreebieClaimer.Stores
                 }
 
                 var claimBtn = page.Locator(_claimBtnLocator);
-
-                var match = await DetectPrimeStoreTypeAsync(page);
                 
-                switch (match)
+                switch (game.SubStore)
                 {
-                    case "epic games":
+                    case SubStoreType.Epic:
                         await claimBtn.ClickAsync(new() { Timeout = 5000 });
                         await page.WaitForTimeoutAsync(3000);
                         await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
 
                         return await VerifyClaimAsync(page, game, doReload: true);
 
-                    case "gog.com":
+                    case SubStoreType.Gog:
                         
 
                         if (!_gogStore.IsLoggedIn)
                         {
-                            Debug.WriteLine("[Twitch] Not Logged in to gog cant claim the Game");
+                            Debug.WriteLine("[Luna] Not Logged in to gog cant claim the Game");
                             game.IsClaimed = false;
                             return false;
                         }
@@ -155,26 +150,20 @@ namespace FreebieClaimer.Stores
 
                         return await ClaimGogAsync(redirectUrl, game);
 
-                    case "legacy games":
-                        Console.WriteLine("[Twitch] Legacy Games claims are not automated yet.");
-                        await BrowserUtils.CloseBrowserAsync(context);
-                        game.IsClaimed = false;
-                        return false;
-
-                    case "amazon games":
+                    case SubStoreType.Luna:
                         await claimBtn.ClickAsync(new() { Timeout = 5000 });
                         await page.WaitForTimeoutAsync(3000);
                         await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
                         return await VerifyClaimAsync(page, game, doReload: true);
 
                     default:
-                        Debug.WriteLine("[Twitch] No known shop found on the page.");
-                        await BrowserUtils.CloseBrowserAsync(context);
+                        Debug.WriteLine($"[Luna] SubStore '{game.SubStore}' is not supported for auto-claiming.");
+                        game.IsClaimed = false;
                         return false;
                 }
             }catch(Exception ex)
             {
-                Debug.WriteLine($"[TWITCH] Claim error: {ex.Message}");
+                Debug.WriteLine($"[LUNA] Claim error: {ex.Message}");
                 game.IsClaimed = false;
                 return false;
             }
@@ -184,21 +173,11 @@ namespace FreebieClaimer.Stores
             }
         }
 
-        private async static Task<string> DetectPrimeStoreTypeAsync(IPage page)
-        {
-            var descriptionElement = page.Locator("div[data-a-target=\"DescriptionItemDetailsTitle\"]");
-            await descriptionElement.ScrollIntoViewIfNeededAsync();
-            string? descriptionText = await descriptionElement.Locator("p").GetAttributeAsync("title") ?? string.Empty;
-            var shopRegex = new Regex(@"Epic Games|GOG\.com|Legacy Games|Amazon Games", RegexOptions.IgnoreCase);
-    
-            return shopRegex.Match(descriptionText).Value.ToLower();
-        }
-
         private async Task<bool> VerifyClaimAsync(IPage page, GameInfo game, bool doReload = true)
         {
             if (doReload)
             {
-                Debug.WriteLine($"[Twitch] Reloading page to verify claim for '{game.Name}'...");
+                Debug.WriteLine($"[Luna] Reloading page to verify claim for '{game.Name}'...");
                 await page.GotoAsync(game.Url, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
             }
 
@@ -207,7 +186,7 @@ namespace FreebieClaimer.Stores
 
             if (await claimBtn.IsDisabledAsync())
             {
-                Debug.WriteLine($"[Twitch] '{game.Name}' is in library / claimed.");
+                Debug.WriteLine($"[Luna] '{game.Name}' is in library / claimed.");
                 game.IsClaimed = true;
                 return true;
             }
@@ -216,12 +195,12 @@ namespace FreebieClaimer.Stores
             return false;
         }
 
-        private async Task<bool> ClaimGogAsync(string redirectUrl, GameInfo game)
+        private async Task<bool> ClaimGogAsync(string? redirectUrl, GameInfo game)
         {
 
             if (string.IsNullOrEmpty(redirectUrl))
             {
-                Debug.WriteLine("[Twitch] Failed to retrieve GOG redirection URL.");
+                Debug.WriteLine("[Luna] Failed to retrieve GOG redirection URL.");
                 game.IsClaimed = false;
                 return false;
             }
@@ -238,7 +217,7 @@ namespace FreebieClaimer.Stores
 
                 await pageGog.GotoAsync(redirectUrl, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
 
-                Debug.WriteLine($"[Twitch] Successfully opened GOG! Current URL: {pageGog.Url}");
+                Debug.WriteLine($"[Luna] Successfully opened GOG! Current URL: {pageGog.Url}");
 
                 var continueBtn = pageGog.Locator("button[aria-label=\"Proceed to the next step\"]");
                 await continueBtn.ClickAsync();
@@ -252,14 +231,14 @@ namespace FreebieClaimer.Stores
 
                 if (await successMsg.IsVisibleAsync())
                 {
-                    Debug.WriteLine($"[Twitch] '{game.Name}' successfully added to the GOG library!");
+                    Debug.WriteLine($"[Luna] '{game.Name}' successfully added to the GOG library!");
                     await BrowserUtils.CloseBrowserAsync(browserContextGog);
                     game.IsClaimed = true;
                     return true;
                 }
                 else
                 {
-                    Debug.WriteLine($"[Twitch] Error adding '{game.Name}' to the GOG library.");
+                    Debug.WriteLine($"[Luna] Error adding '{game.Name}' to the GOG library.");
                     await BrowserUtils.CloseBrowserAsync(browserContextGog);
                     game.IsClaimed = false;
                     return false;
@@ -267,7 +246,7 @@ namespace FreebieClaimer.Stores
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[Twitch] Error adding '{game.Name}' to the GOG library: {ex.Message}");
+                Debug.WriteLine($"[Luna] Error adding '{game.Name}' to the GOG library: {ex.Message}");
                 game.IsClaimed = false;
                 return false;
             }
@@ -296,47 +275,50 @@ namespace FreebieClaimer.Stores
                     _userDataDir);
 
                 var page = await BrowserUtils.GetCleanPageAsync(context);
-                Debug.WriteLine("[Twitch] Opening Amazon Luna...");
-                await page.GotoAsync("https://luna.amazon.com", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
-
                 _domainEnding = await DetectActiveAmazonTldAsync(context);
-                Debug.WriteLine($"[Twitch] Detected logged-in TLD: .{_domainEnding}");
+                Debug.WriteLine($"[Luna] Opening Amazon Luna (.{_domainEnding})...");
+                await page.GotoAsync($"https://luna.amazon.{_domainEnding}", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+                await page.WaitForTimeoutAsync(1500);
 
-                if (IsLoggedIn)
+                var initialCookies = await context.CookiesAsync();
+                if (HasAmazonAuthCookie(initialCookies) && !await IsSignInButtonVisibleAsync(page))
                 {
-                    Debug.WriteLine("[Twitch] Already logged in. Skipping login process.");
+                    _domainEnding = await DetectActiveAmazonTldAsync(context);
+                    Debug.WriteLine($"[Luna] Already logged in (.{_domainEnding}). Skipping login process.");
                     IsLoggedIn = true;
                     return true;
                 }
 
-                Debug.WriteLine("[Twitch] No session found. Searching for login button...");
+                Debug.WriteLine("[Luna] No active session found. Searching for login button...");
                 bool buttonClicked = false;
 
                 try
                 {
                     var loginBtnSelector = "#item_secondary_nav_button_sign_in, " +
                                            "button[data-navigation-id='basic_button_buttonprimarynav'], " +
+                                           "a[href*='signin'], " +
+                                           "button:has-text('Sign In'), a:has-text('Sign In'), " +
                                            "button:has-text('Anmelden'), a:has-text('Anmelden')";
 
                     var loginBtn = page.Locator(loginBtnSelector).First;
                     await loginBtn.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 6000 });
                     await loginBtn.ClickAsync();
-                    Debug.WriteLine("[Twitch] Login button clicked!");
+                    Debug.WriteLine("[Luna] Login button clicked!");
                     buttonClicked = true;
                 }
                 catch
                 {
-                    Debug.WriteLine("[Twitch] Login button not directly clickable. Starting fallback navigation...");
+                    Debug.WriteLine("[Luna] Login button not directly clickable. Starting fallback navigation...");
                 }
-
 
                 if (!buttonClicked && !page.Url.Contains("signin") && !page.Url.Contains("openid"))
                 {
-                    string fallbackLoginUrl = "https://www.amazon.de/ap/signin?openid.pape.max_auth_age=0&openid.return_to=https%3A%2F%2Fluna.amazon.de%2F&openid.identity=http%3A%2F%2Fspecs.openid.net%2Fauth%2F2.0%2Fidentifier_select&openid.assoc_handle=amzn_luna_de&openid.mode=checkid_setup&openid.claimed_id=http%3A%2F%2Fspecs.openid.net%2Fauth%2F2.0";
+                    string activeTld = ExtractTldFromUrl(page.Url) ?? _domainEnding;
+                    string fallbackLoginUrl = $"https://luna.amazon.{activeTld}/claims/home";
                     await page.GotoAsync(fallbackLoginUrl, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
                 }
 
-                Debug.WriteLine("[Twitch] Please log in now in the opened browser...");
+                Debug.WriteLine("[Luna] Please log in now in the opened browser...");
 
                 bool loginSuccessful = false;
 
@@ -352,35 +334,28 @@ namespace FreebieClaimer.Stores
 
                     try
                     {
-                        string currentUrl = page.Url.ToLower();
+                        string currentUrl = page.Url.ToLowerInvariant();
 
-                        var profileCard = page.Locator("div[data-navigation-id*='profile'], button[aria-label*='Profil'], div[class*='profileCard']").First;
-                        if (await profileCard.IsVisibleAsync())
+                        var profileCard = page.Locator("div[data-navigation-id*='profile'], button[aria-label*='Profil'], button[aria-label*='Profile'], div[class*='profileCard']").First;
+                        if (await profileCard.CountAsync() > 0 && await profileCard.IsVisibleAsync())
                         {
-                            Debug.WriteLine("[Twitch] Profile selection detected! Choosing main profile...");
+                            Debug.WriteLine("[Luna] Profile selection detected! Choosing main profile...");
                             await profileCard.ClickAsync();
                             await Task.Delay(2500);
                         }
 
-
                         bool leftAuthPage = !currentUrl.Contains("signin") &&
-                                             !currentUrl.Contains("openid") &&
-                                             !currentUrl.Contains("mfa") &&
-                                             !currentUrl.Contains("ap/");
+                                            !currentUrl.Contains("openid") &&
+                                            !currentUrl.Contains("mfa") &&
+                                            !currentUrl.Contains("ap/");
 
                         var currentCookies = await context.CookiesAsync();
-                        bool hasAuthCookie = currentCookies.Any(c =>
-                            (c.Name.Contains("at-main") ||
-                             c.Name.Contains("sess-at-main") ||
-                             c.Name.Contains("ubid-main") ||
-                             c.Name.Contains("session-id")) &&
-                            c.Domain.Contains("amazon"));
-
+                        bool hasAuthCookie = HasAmazonAuthCookie(currentCookies);
                         bool isOnDashboard = currentUrl.Contains("luna.amazon") && !currentUrl.Contains("profiles");
 
-                        if (leftAuthPage && hasAuthCookie && isOnDashboard)
+                        if (leftAuthPage && hasAuthCookie && isOnDashboard && !await IsSignInButtonVisibleAsync(page))
                         {
-                            Debug.WriteLine($"[Twitch] Login successful! Active URL: {page.Url}");
+                            Debug.WriteLine($"[Luna] Login successful! Active URL: {page.Url}");
                             loginSuccessful = true;
                             break;
                         }
@@ -389,31 +364,32 @@ namespace FreebieClaimer.Stores
                     {
                         if (page.IsClosed)
                         {
-                            Debug.WriteLine("[Twitch] Login browser was closed before login completed.");
+                            Debug.WriteLine("[Luna] Login browser was closed before login completed.");
                             break;
                         }
 
-                        Debug.WriteLine($"[Twitch] Notice in loop: {ex.Message}");
+                        Debug.WriteLine($"[Luna] Notice in loop: {ex.Message}");
                     }
                 }
 
                 if (loginSuccessful)
                 {
-                    Debug.WriteLine("[Twitch] Saving session cookies to disk...");
-                    await Task.Delay(5000);
+                    Debug.WriteLine("[Luna] Saving session cookies to disk...");
+                    await Task.Delay(3000);
+                    _domainEnding = await DetectActiveAmazonTldAsync(context);
                     IsLoggedIn = true;
                     return true;
                 }
 
                 Debug.WriteLine(page.IsClosed
-                    ? "[Twitch] Login browser was closed before login completed."
-                    : "[Twitch] Timeout: Login did not complete in time.");
+                    ? "[Luna] Login browser was closed before login completed."
+                    : "[Luna] Timeout: Login did not complete in time.");
                 IsLoggedIn = false;
                 return false;
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[Twitch] Critical error: {ex.Message}");
+                Debug.WriteLine($"[Luna] Critical error: {ex.Message}");
                 IsLoggedIn = false;
                 return false;
             }
@@ -427,7 +403,7 @@ namespace FreebieClaimer.Stores
                     }
                     catch (Exception ex)
                     {
-                        Debug.WriteLine($"[Twitch] Error closing login browser context: {ex.Message}");
+                        Debug.WriteLine($"[Luna] Error closing login browser context: {ex.Message}");
                     }
                 }
             }
@@ -435,54 +411,78 @@ namespace FreebieClaimer.Stores
 
         public async Task<bool> IsLoggedInAsync()
         {
-
-
-            var context = await BrowserUtils.OpenBrowserAsync(_settings.CustomBrowserPath, headless: true, _settings.BrowserEngine, _userDataDir);
-            var page = await BrowserUtils.GetCleanPageAsync(context);
-
-            Debug.WriteLine("[Twitch] Opening Amazon Luna...");
-
-            await page.GotoAsync("https://luna.amazon.com", new PageGotoOptions { WaitUntil = WaitUntilState.Load });
-
-
-            await page.WaitForTimeoutAsync(2000);
-
-
-            var signInBtn = page.Locator("a[href*='signin'], button:has-text('Sign In'), button:has-text('Anmelden'), a:has-text('Anmelden')").First;
-
-            bool isSignInVisible = await signInBtn.CountAsync() > 0 && await signInBtn.IsVisibleAsync();
-
-            if (isSignInVisible)
+            IBrowserContext? context = null;
+            try
             {
-                Debug.WriteLine("[Twitch] Not logged in: 'Sign In' button found on the page.");
-                await BrowserUtils.CloseBrowserAsync(context);
+                context = await BrowserUtils.OpenBrowserAsync(_settings.CustomBrowserPath, headless: true, _settings.BrowserEngine, _userDataDir);
+
+                var cookies = await context.CookiesAsync();
+                if (!HasAmazonAuthCookie(cookies))
+                {
+                    Debug.WriteLine("[Luna] Not logged in: no valid Amazon auth cookie found.");
+                    IsLoggedIn = false;
+                    return false;
+                }
+
+                _domainEnding = await DetectActiveAmazonTldAsync(context);
+                Debug.WriteLine($"[Luna] Logged in (.{_domainEnding}).");
+                IsLoggedIn = true;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Luna] Error checking login session: {ex.Message}");
                 IsLoggedIn = false;
                 return false;
             }
+            finally
+            {
+                if (context is not null)
+                    await BrowserUtils.CloseBrowserAsync(context);
+            }
+        }
 
+        private static bool HasAmazonAuthCookie(IReadOnlyList<BrowserContextCookiesResult> cookies)
+        {
+            long nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            return cookies.Any(c =>
+                !string.IsNullOrWhiteSpace(c.Value) &&
+                (c.Expires <= 0 || c.Expires > nowUnix) &&
+                c.Domain.Contains("amazon.", StringComparison.OrdinalIgnoreCase) &&
+                (c.Name.StartsWith("at-", StringComparison.OrdinalIgnoreCase) ||
+                 c.Name.StartsWith("sess-at-", StringComparison.OrdinalIgnoreCase)));
+        }
 
-            var userProfileElement = page.Locator("#nav-link-accountList, button[aria-label*='Profile'], div[class*='avatar']").First;
+        private static async Task<bool> IsSignInButtonVisibleAsync(IPage page)
+        {
+            var signInBtn = page.Locator("a[href*='signin'], button:has-text('Sign In'), a:has-text('Sign In'), button:has-text('Anmelden'), a:has-text('Anmelden')").First;
+            return await signInBtn.CountAsync() > 0 && await signInBtn.IsVisibleAsync();
+        }
 
-            _domainEnding = await DetectActiveAmazonTldAsync(context);
-            Debug.WriteLine($"[Twitch] Detected logged-in TLD: .{_domainEnding}");
-            Debug.WriteLine("[Twitch] Logged in! No sign-in button visible & profile UI loaded.");
+        private static string? ExtractTldFromUrl(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                return null;
 
-            await BrowserUtils.CloseBrowserAsync(context);
-            IsLoggedIn = true;
-            return true;
+            var match = Regex.Match(uri.Host, @"amazon\.(com\.[a-z]{2}|co\.[a-z]{2}|[a-z]{2,3})$", RegexOptions.IgnoreCase);
+            return match.Success ? match.Groups[1].Value : null;
         }
 
         // Amazon redirects are region-specific, so derive the user's TLD from session cookies.
         private async Task<string> DetectActiveAmazonTldAsync(IBrowserContext context)
         {
             var cookies = await context.CookiesAsync();
+            long nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
             var authCookie = cookies.FirstOrDefault(c =>
-                c.Domain.Contains("amazon.") &&
-                (c.Name.StartsWith("at-") || c.Name.StartsWith("ubid-") || c.Name.StartsWith("sess-at-"))
-            );
+                !string.IsNullOrWhiteSpace(c.Value) &&
+                (c.Expires <= 0 || c.Expires > nowUnix) &&
+                c.Domain.Contains("amazon.", StringComparison.OrdinalIgnoreCase) &&
+                (c.Name.StartsWith("at-", StringComparison.OrdinalIgnoreCase) ||
+                 c.Name.StartsWith("sess-at-", StringComparison.OrdinalIgnoreCase)));
 
-            var targetCookie = authCookie ?? cookies.FirstOrDefault(c => c.Domain.Contains("amazon."));
+            var targetCookie = authCookie ?? cookies.FirstOrDefault(c =>
+                c.Domain.Contains("amazon.", StringComparison.OrdinalIgnoreCase));
 
             if (targetCookie != null)
             {
@@ -490,12 +490,12 @@ namespace FreebieClaimer.Stores
                 if (match.Success)
                 {
                     string detectedTld = match.Groups[1].Value;
-                    Debug.WriteLine($"[Twitch] Detected TLD from cookie '{targetCookie.Name}' ({targetCookie.Domain}): .{detectedTld}");
+                    Debug.WriteLine($"[Luna] Detected TLD from cookie '{targetCookie.Name}' ({targetCookie.Domain}): .{detectedTld}");
                     return detectedTld;
                 }
             }
 
-            Debug.WriteLine("[Twitch] No specific TLD found, using fallback: .com");
+            Debug.WriteLine("[Luna] No specific TLD found, using fallback: .com");
             return "com";
         }
 

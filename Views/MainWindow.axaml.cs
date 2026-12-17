@@ -57,7 +57,7 @@ public partial class MainWindow : Window
             SettingsButton.IsEnabled = !isBusy;
             SteamLoginButton.IsEnabled = !isBusy;
             GogLoginButton.IsEnabled = !isBusy;
-            TwitchLoginButton.IsEnabled = !isBusy;
+            LunaLoginButton.IsEnabled = !isBusy;
             EpicLoginButton.IsEnabled = !isBusy;
             WorkProgressBar.IsVisible = isBusy;
         });
@@ -131,7 +131,7 @@ public partial class MainWindow : Window
             {
                 "SteamLoginButton" => StoreType.Steam,
                 "GogLoginButton" => StoreType.Gog,
-                "TwitchLoginButton" => StoreType.AmazonPrime,
+                "LunaLoginButton" => StoreType.Luna,
                 "EpicLoginButton" => StoreType.EpicGames,
                 _ => null
             };
@@ -418,7 +418,7 @@ public partial class MainWindow : Window
                 StoreType.EpicGames => EpicLoginButton,
                 StoreType.Steam => SteamLoginButton,
                 StoreType.Gog => GogLoginButton,
-                StoreType.AmazonPrime => TwitchLoginButton,
+                StoreType.Luna => LunaLoginButton,
                 _ => null
             };
 
@@ -428,7 +428,7 @@ public partial class MainWindow : Window
                 {
                     StoreType.Steam => SteamLoginState,
                     StoreType.Gog => GogLoginState,
-                    StoreType.AmazonPrime => PrimeLoginState,
+                    StoreType.Luna => LunaLoginState,
                     StoreType.EpicGames => EpicLoginState,
                     _ => null
                 };
@@ -456,7 +456,7 @@ public partial class MainWindow : Window
     {
         await LoadStoreIconAsync("https://store.steampowered.com/favicon.ico", SteamStoreIcon, SteamIconFallback);
         await LoadStoreIconAsync("https://www.gog.com/favicon.ico", GogStoreIcon, GogIconFallback);
-        await LoadStoreIconAsync("https://www.twitch.tv/favicon.ico", PrimeStoreIcon, PrimeIconFallback);
+        await LoadStoreIconAsync("https://luna.amazon.com/favicon.ico", LunaStoreIcon, LunaIconFallback);
         await LoadStoreIconAsync("https://store.epicgames.com/favicon.ico", EpicStoreIcon, EpicIconFallback);
     }
 

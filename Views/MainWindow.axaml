@@ -49,16 +49,16 @@
                             <TextBlock Grid.Column="2" Name="GogLoginState" Text="Offline" FontSize="10" Foreground="#FF89909E" VerticalAlignment="Center" HorizontalAlignment="Right" />
                         </Grid>
                     </Button>
-                    <Button Name="TwitchLoginButton" Width="202" Height="44" Padding="8,4" HorizontalContentAlignment="Stretch" Click="LoginButton_Click">
+                    <Button Name="LunaLoginButton" Width="202" Height="44" Padding="8,4" HorizontalContentAlignment="Stretch" Click="LoginButton_Click">
                         <Grid ColumnDefinitions="38,*,58">
                             <Border Width="27" Height="27" CornerRadius="7" Background="#FF39265D" Margin="0,0,7,0">
                                 <Grid>
-                                    <TextBlock Name="PrimeIconFallback" Text="P" FontSize="14" FontWeight="Bold" Foreground="#FFD5B7FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    <Image Name="PrimeStoreIcon" Width="24" Height="24" IsVisible="False" />
+                                    <TextBlock Name="LunaIconFallback" Text="L" FontSize="14" FontWeight="Bold" Foreground="#FFD5B7FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Name="LunaStoreIcon" Width="24" Height="24" IsVisible="False" />
                                 </Grid>
                             </Border>
-                            <TextBlock Grid.Column="1" Text="Twitch Prime" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Name="PrimeLoginState" Text="Offline" FontSize="10" Foreground="#FF89909E" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="1" Text="Amazon Luna" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Name="LunaLoginState" Text="Offline" FontSize="10" Foreground="#FF89909E" VerticalAlignment="Center" HorizontalAlignment="Right" />
                         </Grid>
                     </Button>
                     <Button Name="EpicLoginButton" Width="202" Height="44" Padding="8,4" HorizontalContentAlignment="Stretch" Click="LoginButton_Click">

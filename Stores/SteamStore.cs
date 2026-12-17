@@ -45,7 +45,9 @@ namespace FreebieClaimer.Stores
 
                 var claimButton = await page.QuerySelectorAsync("div.game_area_purchase_game_wrapper:not(.demo_above_purchase) div.btn_addtocart a");
 
-                string? href = await claimButton.GetAttributeAsync("href");
+                string? href = claimButton is not null
+                    ? await claimButton.GetAttributeAsync("href")
+                    : null;
 
                 if (!string.IsNullOrEmpty(href) && href.StartsWith("steam://run/"))
                 {

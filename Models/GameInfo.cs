@@ -1,5 +1,4 @@
-﻿using System;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace FreebieClaimer.Models
@@ -8,52 +7,30 @@ namespace FreebieClaimer.Models
     {
         EpicGames,
         Gog,
-        AmazonPrime,
+        Luna,
         Steam
+    }
+
+    public enum SubStoreType
+    {
+        Other,
+        Luna,
+        Ubisoft,
+        Gog,
+        Ea,
+        Epic
     }
 
     public class GameInfo : INotifyPropertyChanged
     {
-        private StoreType _store;
-        private string _name = string.Empty;
-        private string _url = string.Empty;
         private bool _isClaimed;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        public StoreType Store
-        {
-            get => _store;
-            set
-            {
-                if (_store == value) return;
-                _store = value;
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(StoreName));
-            }
-        }
-
-        public string Name
-        {
-            get => _name;
-            set
-            {
-                if (_name == value) return;
-                _name = value;
-                OnPropertyChanged();
-            }
-        }
-
-        public string Url
-        {
-            get => _url;
-            set
-            {
-                if (_url == value) return;
-                _url = value;
-                OnPropertyChanged();
-            }
-        }
+        public StoreType Store { get; set; }
+        public SubStoreType SubStore { get; set; } = SubStoreType.Other;
+        public string Name { get; set; } = string.Empty;
+        public string Url { get; set; } = string.Empty;
 
         public bool IsClaimed
         {
@@ -69,8 +46,8 @@ namespace FreebieClaimer.Models
         public string StoreName => Store switch
         {
             StoreType.EpicGames => "Epic Games",
-            StoreType.Gog => "GOG.com",
-            StoreType.AmazonPrime => "Twitch Prime",
+            StoreType.Gog => "GOG",
+            StoreType.Luna => "Amazon Luna",
             StoreType.Steam => "Steam",
             _ => Store.ToString()
         };
