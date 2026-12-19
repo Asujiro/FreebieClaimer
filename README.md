@@ -26,7 +26,7 @@ A cross-platform desktop application for automatically claiming free games and a
 
 Download the latest `FreebieClaimer-x86_64.AppImage`, make it executable, and
 run it. The AppImage bundles the application and .NET runtime; a supported host
-browser (Chrome, Chromium, Firefox, or a compatible browser) is still required
+browser (Chrome, Chromium based, Firefox) is still required
 for automated tasks.
 
 ```bash
