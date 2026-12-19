@@ -8,8 +8,6 @@ A cross-platform desktop application for automatically claiming free games and a
 - Automatic game discovery from major gaming stores
 - Automated game claiming with browser automation
 - Persistent login sessions
-- Tray icon support
-- Customizable settings
 
 ## Requirements
 
