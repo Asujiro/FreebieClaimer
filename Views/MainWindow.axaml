@@ -13,7 +13,7 @@
             <Grid RowDefinitions="Auto,Auto,*,Auto">
                 <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4,2,0,20">
                     <Border Width="34" Height="34" CornerRadius="9" Background="#FF246BCE" Margin="0,0,9,0">
-                        <TextBlock Text="FG" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock Text="FC" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <TextBlock Text="Freebie Claimer"
                                FontSize="15"
@@ -71,6 +71,18 @@
                             </Border>
                             <TextBlock Grid.Column="1" Text="Epic Games" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="2" Name="EpicLoginState" Text="Offline" FontSize="10" Foreground="#FF89909E" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Button>
+                    <Button Name="FabLoginButton" Width="202" Height="44" Padding="8,4" HorizontalContentAlignment="Stretch" Click="LoginButton_Click">
+                        <Grid ColumnDefinitions="38,*,58">
+                            <Border Width="27" Height="27" CornerRadius="7" Background="#FF1E3548" Margin="0,0,7,0">
+                                <Grid>
+                                    <TextBlock Name="FabIconFallback" Text="F" FontSize="14" FontWeight="Bold" Foreground="#FF7FD3FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Name="FabStoreIcon" Width="24" Height="24" IsVisible="False" />
+                                </Grid>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="Fab" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Name="FabLoginState" Text="Offline" FontSize="10" Foreground="#FF89909E" VerticalAlignment="Center" HorizontalAlignment="Right" />
                         </Grid>
                     </Button>
                 </StackPanel>

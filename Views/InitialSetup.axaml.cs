@@ -4,18 +4,33 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using FreebieClaimer.Models;
 using FreebieClaimer.Utils;
 
 namespace FreebieClaimer.Views;
 
-public partial class PickBrowser : Window
+public partial class InitialSetup : Window
 {
     public string SelectedBrowserPath { get; private set; } = string.Empty;
+    public bool EnableSteam => EnableSteamCheckBox.IsChecked ?? false;
+    public bool EnableGog => EnableGogCheckBox.IsChecked ?? false;
+    public bool EnableLuna => EnableLunaCheckBox.IsChecked ?? false;
+    public bool EnableEpic => EnableEpicCheckBox.IsChecked ?? false;
+    public bool EnableFab => EnableFabCheckBox.IsChecked ?? false;
 
-    public PickBrowser()
+    public InitialSetup() : this(new AppSettings())
+    {
+    }
+
+    public InitialSetup(AppSettings settings)
     {
         InitializeComponent();
         TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
+        EnableSteamCheckBox.IsChecked = settings.EnableSteam;
+        EnableGogCheckBox.IsChecked = settings.EnableGog;
+        EnableLunaCheckBox.IsChecked = settings.EnableLuna;
+        EnableEpicCheckBox.IsChecked = settings.EnableEpic;
+        EnableFabCheckBox.IsChecked = settings.EnableFab;
         SetupBrowserDetection();
     }
 

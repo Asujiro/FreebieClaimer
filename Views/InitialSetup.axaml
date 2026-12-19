@@ -1,0 +1,95 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FreebieClaimer.Views.InitialSetup"
+        Title="Initial Setup"
+        Width="560"
+        MinWidth="520"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#FF0C0D10"
+        Foreground="#FFE7ECF5">
+    <Grid RowDefinitions="Auto,Auto,Auto" Margin="26">
+        <StackPanel Grid.Row="0" Spacing="5" Margin="0,0,0,18">
+            <TextBlock Text="Initial Setup" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="Choose your browser and which stores you want Freebie Claimer to scan"
+                       FontSize="12"
+                       Foreground="#FF8293AE"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Spacing="14">
+            <Border Background="#FF14161B"
+                    BorderBrush="#FF252932"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="BROWSER" FontSize="11" FontWeight="Bold" Foreground="#FF8293AE" />
+
+                    <Grid ColumnDefinitions="*,8,*,8,*">
+                        <Button Grid.Column="0" Name="ChromeButton" Content="Chrome / Chromium" Height="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="BrowserButton_Click" />
+                        <Button Grid.Column="2" Name="BraveButton" Content="Brave" Height="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="BrowserButton_Click" />
+                        <Button Grid.Column="4" Name="FirefoxButton" Content="Firefox" Height="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="BrowserButton_Click" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox Name="CustomPathTextBox"
+                                 Watermark="Enter command (e.g. brave, firefox) or full path..."
+                                 VerticalContentAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Name="BrowseCustomButton"
+                                Content="Browse"
+                                Height="36"
+                                Padding="14,0"
+                                Margin="8,0,0,0"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center"
+                                Click="BrowseCustomButton_Click" />
+                    </Grid>
+
+                    <TextBlock Name="StatusText"
+                               FontSize="12"
+                               Foreground="#FF8293AE"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Background="#FF14161B"
+                    BorderBrush="#FF252932"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="STORES TO SCAN" FontSize="11" FontWeight="Bold" Foreground="#FF8293AE" />
+
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto">
+                        <CheckBox Grid.Row="0" Grid.Column="0" Name="EnableSteamCheckBox" Content="Steam" Margin="0,0,0,8" />
+                        <CheckBox Grid.Row="0" Grid.Column="1" Name="EnableGogCheckBox" Content="GOG" Margin="0,0,0,8" />
+                        <CheckBox Grid.Row="1" Grid.Column="0" Name="EnableLunaCheckBox" Content="Amazon Luna" Margin="0,0,0,8" />
+                        <CheckBox Grid.Row="1" Grid.Column="1" Name="EnableEpicCheckBox" Content="Epic Games" Margin="0,0,0,8" />
+                        <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Name="EnableFabCheckBox" Content="Fab" />
+                    </Grid>
+
+                    <TextBlock Text="You can change these anytime in Settings."
+                               FontSize="11"
+                               Foreground="#FF8293AE" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,18,0,0">
+            <Button Name="CancelButton" Content="Cancel" MinWidth="90" Height="36" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="CancelButton_Click" />
+            <Button Name="OkButton"
+                    Content="Continue"
+                    MinWidth="110"
+                    Height="36"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Background="#FF1769D2"
+                    BorderBrush="#FF287CE4"
+                    IsDefault="True"
+                    Click="OkButton_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

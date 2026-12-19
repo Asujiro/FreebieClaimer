@@ -35,13 +35,46 @@
                     <StackPanel Spacing="12">
                         <TextBlock Text="STARTUP" FontSize="11" FontWeight="Bold" Foreground="#FF8293AE" />
                         <CheckBox Name="AutostartCheckBox" Content="Start automatically on system startup" />
-                        <CheckBox Name="StartMinimizedCheckBox" Content="Start minimized to tray" IsEnabled="False" />
                         <CheckBox Name="KeepInTrayWhenClosingCheckBox" Content="Keep app running in tray when closing the window" />
                         <CheckBox Name="AutoSearchCheckBox" Content="Scan stores automatically on app startup" />
-                        <CheckBox Name="AutoClaimCheckBox" Content="Automatically claim available games" />
+                        <CheckBox Name="AutoClaimCheckBox" Content="Automatically claim available games on app startup" />
                         <CheckBox Name="ConfirmUnclaimedGameOpenCheckBox" Content="Ask if an unclaimed game was claimed after opening its offer" />
-                        <CheckBox Name="EpicAutoOpenOfferCheckBox" Content="Open Epic offer manually if automatic claim fails" />
                         <TextBlock Name="AutostartStatusText" TextWrapping="Wrap" FontSize="12" Foreground="#FF8293AE" />
+                    </StackPanel>
+                </Border>
+
+                <Border Background="#FF14161B" BorderBrush="#FF252932" BorderThickness="1" CornerRadius="10" Padding="16">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="CLAIM MODE (EPIC &amp; FAB)" FontSize="11" FontWeight="Bold" Foreground="#FF8293AE" />
+
+                        <Grid ColumnDefinitions="140,*" VerticalAlignment="Center">
+                            <TextBlock Grid.Column="0" Text="Epic Games" FontSize="13" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" Name="EpicClaimModeComboBox" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="Auto (visible window on CAPTCHA)" />
+                                <ComboBoxItem Content="Always open in default browser" />
+                                <ComboBoxItem Content="Scan only (manual)" />
+                            </ComboBox>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="140,*" VerticalAlignment="Center">
+                            <TextBlock Grid.Column="0" Text="Fab" FontSize="13" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" Name="FabClaimModeComboBox" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="Auto (visible window on CAPTCHA)" />
+                                <ComboBoxItem Content="Always open in default browser" />
+                                <ComboBoxItem Content="Scan only (manual)" />
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="#FF14161B" BorderBrush="#FF252932" BorderThickness="1" CornerRadius="10" Padding="16">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="ENABLED STORES" FontSize="11" FontWeight="Bold" Foreground="#FF8293AE" />
+                        <CheckBox Name="EnableSteamCheckBox" Content="Steam" />
+                        <CheckBox Name="EnableGogCheckBox" Content="GOG" />
+                        <CheckBox Name="EnableLunaCheckBox" Content="Amazon Luna" />
+                        <CheckBox Name="EnableEpicCheckBox" Content="Epic Games" />
+                        <CheckBox Name="EnableFabCheckBox" Content="Fab" />
                     </StackPanel>
                 </Border>
             </StackPanel>

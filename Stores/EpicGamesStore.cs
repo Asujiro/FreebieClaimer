@@ -107,155 +107,167 @@ namespace FreebieClaimer.Stores
 
         public async Task<bool> TryClaimAutomaticallyAsync(GameInfo game)
         {
+            return await RunClaimAsync(game, headless: true);
+        }
+
+        private async Task<bool> RunClaimAsync(GameInfo game, bool headless)
+        {
+            IBrowserContext? context = null;
             try
             {
-                Debug.WriteLine($"[EPIC] Attempting to claim: {game.Name}");
+                Debug.WriteLine($"[EPIC] Attempting to claim: {game.Name} (headless={headless})");
 
-                var context = await BrowserUtils.OpenBrowserAsync(
+                context = await BrowserUtils.OpenBrowserAsync(
                     _settings.CustomBrowserPath,
-                    headless: true,
+                    headless: headless,
                     _settings.BrowserEngine,
                     Path.Combine(_userDataDir, "epic"));
 
-                await using (context)
+                var page = await BrowserUtils.GetCleanPageAsync(context);
+                await page.GotoAsync(game.Url, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+
+                var ageContinueButton = page.Locator(AgeContinueSelector).First;
+                if (await ageContinueButton.CountAsync() > 0 && await ageContinueButton.IsVisibleAsync())
                 {
-                    var page = await BrowserUtils.GetCleanPageAsync(context);
-                    await page.GotoAsync(game.Url, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+                    await ageContinueButton.ClickAsync();
+                }
 
-                    var ageContinueButton = page.Locator(AgeContinueSelector).First;
-                    if (await ageContinueButton.CountAsync() > 0 && await ageContinueButton.IsVisibleAsync())
+                var purchaseButtons = page.Locator(PurchaseButtonSelector);
+                await purchaseButtons.First.WaitForAsync(new()
+                {
+                    State = WaitForSelectorState.Visible,
+                    Timeout = 15000
+                });
+
+                if (await IsAlreadyClaimedAsync(page))
+                {
+                    Debug.WriteLine($"[EPIC] '{game.Name}' is already in the library.");
+                    game.IsClaimed = true;
+                    return true;
+                }
+
+                var claimButton = page.Locator(EnabledClaimButtonSelector).First;
+                await claimButton.WaitForAsync(new()
+                {
+                    State = WaitForSelectorState.Visible,
+                    Timeout = 15000
+                });
+                await claimButton.ScrollIntoViewIfNeededAsync();
+                await claimButton.ClickAsync();
+
+                var purchaseIframe = page.Locator("iframe[src*='purchase']").First;
+                await purchaseIframe.WaitForAsync(new()
+                {
+                    State = WaitForSelectorState.Attached,
+                    Timeout = 30000
+                });
+
+                var checkoutFrame = purchaseIframe.ContentFrame;
+                var checkoutButton = checkoutFrame
+                    .Locator("button[type='button']")
+                    .Filter(new() { Has = checkoutFrame.Locator("span") })
+                    .Last;
+                await checkoutButton.WaitForAsync(new()
+                {
+                    State = WaitForSelectorState.Visible,
+                    Timeout = 20000
+                });
+                await checkoutButton.ClickAsync();
+
+                var checkoutAgreementButton = checkoutFrame.Locator(".eds-modal-footer button").Last;
+                var agreementDialogInFrame = checkoutFrame.Locator(
+                    "section[role='dialog']:has-text('Widerrufsrecht'), section[role='dialog']:has-text('withdrawal')");
+                var agreementDialogOnPage = page.Locator(
+                    "section[role='dialog']:has-text('Widerrufsrecht'), section[role='dialog']:has-text('withdrawal')");
+                var captchaInFrame = checkoutFrame
+                    .Locator("iframe[src*='hcaptcha'], iframe[src*='arkoselabs'], iframe[src*='funcaptcha'], iframe[src*='talon'], iframe[src*='challenges.cloudflare.com'], iframe[title*='hCaptcha'], iframe[title*='challenge'], iframe[id*='talon']")
+                    .First;
+                var thankYouInFrame = checkoutFrame.Locator("text=/Vielen Dank|Thank you/i").First;
+
+                bool checkoutCompleted = false;
+                bool captchaPrompted = false;
+                int maxChecks = headless ? 16 : 360;
+
+                for (int i = 0; i < maxChecks; i++)
+                {
+                    if (page.IsClosed)
+                        return false;
+
+                    if (await purchaseIframe.CountAsync() == 0
+                        || (await thankYouInFrame.CountAsync() > 0 && await thankYouInFrame.IsVisibleAsync()))
                     {
-                        await ageContinueButton.ClickAsync();
+                        checkoutCompleted = true;
+                        break;
                     }
 
-                    var purchaseButtons = page.Locator(PurchaseButtonSelector);
-                    await purchaseButtons.First.WaitForAsync(new()
+                    if (await agreementDialogInFrame.CountAsync() > 0 && await agreementDialogInFrame.IsVisibleAsync())
                     {
-                        State = WaitForSelectorState.Visible,
-                        Timeout = 15000
-                    });
-
-                    if (await IsAlreadyClaimedAsync(page))
-                    {
-                        Debug.WriteLine($"[EPIC] '{game.Name}' is already in the library.");
-                        game.IsClaimed = true;
-                        return true;
+                        await agreementDialogInFrame.Locator(".eds-modal-footer button").Last.ClickAsync();
                     }
-
-                    var claimButton = page.Locator(EnabledClaimButtonSelector).First;
-                    await claimButton.WaitForAsync(new()
+                    else if (await agreementDialogOnPage.CountAsync() > 0 && await agreementDialogOnPage.IsVisibleAsync())
                     {
-                        State = WaitForSelectorState.Visible,
-                        Timeout = 15000
-                    });
-                    await claimButton.ScrollIntoViewIfNeededAsync();
-                    await claimButton.ClickAsync();
-
-                    await page.WaitForSelectorAsync("iframe[src*='purchase']", new()
+                        await agreementDialogOnPage.Locator(".eds-modal-footer button").Last.ClickAsync();
+                    }
+                    else if (await checkoutAgreementButton.CountAsync() > 0 && await checkoutAgreementButton.IsVisibleAsync())
                     {
-                        State = WaitForSelectorState.Attached,
-                        Timeout = 30000
-                    });
-
-                    var checkoutFrame = page.FrameLocator("iframe[src*='purchase']");
-                    var checkoutButton = checkoutFrame
-                        .Locator("button[type='button']")
-                        .Filter(new() { Has = checkoutFrame.Locator("span") })
-                        .Last;
-                    await checkoutButton.WaitForAsync(new()
-                    {
-                        State = WaitForSelectorState.Visible,
-                        Timeout = 20000
-                    });
-                    await checkoutButton.ClickAsync();
-
-                    var checkoutAgreementButton = checkoutFrame.Locator(".eds-modal-footer button").Last;
-                    try
-                    {
-                        await checkoutAgreementButton.WaitForAsync(new()
-                        {
-                            State = WaitForSelectorState.Visible,
-                            Timeout = 5000
-                        });
                         await checkoutAgreementButton.ClickAsync();
                     }
-                    catch (TimeoutException)
-                    {
-                        Debug.WriteLine("[EPIC] No checkout agreement step appeared.");
-                    }
 
-                    if (await checkoutButton.CountAsync() > 0
-                        && await checkoutButton.IsVisibleAsync()
-                        && await checkoutButton.IsEnabledAsync())
+                    if (await captchaInFrame.CountAsync() > 0 && await captchaInFrame.IsVisibleAsync())
                     {
-                        await checkoutButton.ClickAsync();
-                    }
-
-                    var agreementDialogInFrame = checkoutFrame.Locator(
-                        "section[role='dialog']:has-text('Widerrufsrecht'), section[role='dialog']:has-text('withdrawal')");
-                    var agreementDialogOnPage = page.Locator(
-                        "section[role='dialog']:has-text('Widerrufsrecht'), section[role='dialog']:has-text('withdrawal')");
-
-                    if (await agreementDialogInFrame.CountAsync() > 0
-                        && await agreementDialogInFrame.IsVisibleAsync())
-                    {
-                        var acceptButton = agreementDialogInFrame.Locator(".eds-modal-footer button").Nth(1);
-                        await acceptButton.ClickAsync();
-                    }
-                    else if (await agreementDialogOnPage.CountAsync() > 0
-                        && await agreementDialogOnPage.IsVisibleAsync())
-                    {
-                        var acceptButton = agreementDialogOnPage.Locator(".eds-modal-footer button").Nth(1);
-                        await acceptButton.ClickAsync();
-                    }
-
-                    bool checkoutCompleted = false;
-                    try
-                    {
-                        await checkoutFrame.Locator("text=/Vielen Dank|Thank you/i")
-                            .WaitForAsync(new() { Timeout = 8000 });
-                        checkoutCompleted = true;
-                    }
-                    catch (TimeoutException)
-                    {
-                        try
+                        if (headless)
                         {
-                            await page.WaitForSelectorAsync("#webPurchaseContainer", new()
-                            {
-                                State = WaitForSelectorState.Detached,
-                                Timeout = 10000
-                            });
-                            checkoutCompleted = true;
+                            Debug.WriteLine($"[EPIC] CAPTCHA detected in headless mode for '{game.Name}', retrying visibly.");
+                            await BrowserUtils.CloseBrowserAsync(context);
+                            context = null;
+                            return await RunClaimAsync(game, headless: false);
                         }
-                        catch (TimeoutException)
+
+                        if (!captchaPrompted)
                         {
-                            Debug.WriteLine($"[EPIC] Checkout did not finish for '{game.Name}'.");
+                            await page.BringToFrontAsync();
+                            captchaPrompted = true;
                         }
                     }
 
-                    if (!checkoutCompleted)
-                    {
-                        game.IsClaimed = false;
-                        return false;
-                    }
-
-                    await page.GotoAsync(game.Url, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
-                    await page.Locator(PurchaseButtonSelector).First.WaitForAsync(new()
-                    {
-                        State = WaitForSelectorState.Visible,
-                        Timeout = 15000
-                    });
-
-                    bool claimed = await IsAlreadyClaimedAsync(page);
-                    Debug.WriteLine($"[EPIC] Reloaded offer; claimed state for '{game.Name}': {claimed}");
-                    game.IsClaimed = claimed;
-                    return claimed;
+                    await page.WaitForTimeoutAsync(500);
                 }
+
+                if (!checkoutCompleted)
+                {
+                    if (headless)
+                    {
+                        Debug.WriteLine($"[EPIC] Checkout did not finish in headless mode for '{game.Name}', retrying visibly.");
+                        await BrowserUtils.CloseBrowserAsync(context);
+                        context = null;
+                        return await RunClaimAsync(game, headless: false);
+                    }
+
+                    game.IsClaimed = false;
+                    return false;
+                }
+
+                await page.GotoAsync(game.Url, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+                await page.Locator(PurchaseButtonSelector).First.WaitForAsync(new()
+                {
+                    State = WaitForSelectorState.Visible,
+                    Timeout = 15000
+                });
+
+                bool claimed = await IsAlreadyClaimedAsync(page);
+                Debug.WriteLine($"[EPIC] Reloaded offer; claimed state for '{game.Name}': {claimed}");
+                game.IsClaimed = claimed;
+                return claimed;
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[EPIC] Error in TryClaimAutomaticallyAsync: {ex.Message}");
+                Debug.WriteLine($"[EPIC] Error in RunClaimAsync: {ex.Message}");
                 return false;
+            }
+            finally
+            {
+                if (context is not null)
+                    await BrowserUtils.CloseBrowserAsync(context);
             }
         }
 
@@ -285,18 +297,28 @@ namespace FreebieClaimer.Stores
 
                     for (int i = 0; i < 180; i++)
                     {
+                        if (page.IsClosed)
+                            break;
+
+                        await Task.Delay(2000);
+
+                        if (page.IsClosed)
+                            break;
+
                         var cookies = await context.CookiesAsync();
-                        if (cookies.Any(IsEpicSessionCookie))
+                        bool leftLoginPage = !page.Url.Contains("/id/login", StringComparison.OrdinalIgnoreCase)
+                            && !page.Url.Contains("/login", StringComparison.OrdinalIgnoreCase);
+
+                        if (leftLoginPage && cookies.Any(IsValidEpicSessionCookie))
                         {
+                            await Task.Delay(2000);
                             Debug.WriteLine("[EPIC] Login successful.");
                             IsLoggedIn = true;
                             return true;
                         }
-
-                        await Task.Delay(2000);
                     }
 
-                    Debug.WriteLine("[EPIC] Login timed out before a session cookie was detected.");
+                    Debug.WriteLine("[EPIC] Login timed out or browser was closed before login completed.");
                     IsLoggedIn = false;
                     return false;
                 }
@@ -319,8 +341,26 @@ namespace FreebieClaimer.Stores
                     headless: true,
                     _settings.BrowserEngine,
                     Path.Combine(_userDataDir, "epic"));
+
                 var cookies = await context.CookiesAsync();
-                IsLoggedIn = cookies.Any(IsEpicSessionCookie);
+                if (cookies.Any(IsValidEpicSessionCookie))
+                {
+                    IsLoggedIn = true;
+                    return true;
+                }
+
+                if (!cookies.Any(c => c.Domain.Contains("epicgames.com", StringComparison.OrdinalIgnoreCase)))
+                {
+                    IsLoggedIn = false;
+                    return false;
+                }
+
+                var page = await BrowserUtils.GetCleanPageAsync(context);
+                await page.GotoAsync("https://store.epicgames.com", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+                await page.WaitForTimeoutAsync(2500);
+
+                cookies = await context.CookiesAsync();
+                IsLoggedIn = cookies.Any(IsValidEpicSessionCookie);
                 return IsLoggedIn;
             }
             catch (Exception ex)
@@ -336,13 +376,17 @@ namespace FreebieClaimer.Stores
             }
         }
 
-        private static bool IsEpicSessionCookie(BrowserContextCookiesResult cookie) =>
-            !string.IsNullOrWhiteSpace(cookie.Value)
-            && (cookie.Name.Equals("EPIC_EG1", StringComparison.OrdinalIgnoreCase)
-                || cookie.Name.Equals("EPIC_SESSION_AP", StringComparison.OrdinalIgnoreCase)
-                || cookie.Name.Equals("EPIC_BEARER_TOKEN", StringComparison.OrdinalIgnoreCase)
-                || cookie.Name.Equals("EPIC_SESSION", StringComparison.OrdinalIgnoreCase)
-                || cookie.Name.Equals("EPIC_BEARER_TOKEN_PLAYED", StringComparison.OrdinalIgnoreCase));
+        private static bool IsValidEpicSessionCookie(BrowserContextCookiesResult cookie)
+        {
+            long nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            return !string.IsNullOrWhiteSpace(cookie.Value)
+                && (cookie.Expires <= 0 || cookie.Expires > nowUnix)
+                && (cookie.Name.Equals("EPIC_EG1", StringComparison.OrdinalIgnoreCase)
+                    || cookie.Name.Equals("EPIC_SESSION_AP", StringComparison.OrdinalIgnoreCase)
+                    || cookie.Name.Equals("EPIC_BEARER_TOKEN", StringComparison.OrdinalIgnoreCase)
+                    || cookie.Name.Equals("EPIC_SESSION", StringComparison.OrdinalIgnoreCase)
+                    || cookie.Name.Equals("EPIC_BEARER_TOKEN_PLAYED", StringComparison.OrdinalIgnoreCase));
+        }
 
         private static async Task<bool> IsAlreadyClaimedAsync(IPage page)
         {

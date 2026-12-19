@@ -30,7 +30,8 @@ namespace FreebieClaimer.Services
                 new SteamStore(Settings),
                 new EpicGamesStore(Settings),
                 gogStore,
-                new Luna(Settings, gogStore)
+                new Luna(Settings, gogStore),
+                new Fab(Settings)
             };
         }
 
@@ -79,10 +80,11 @@ namespace FreebieClaimer.Services
             SetBusy(true);
             try
             {
-                for (int i = 0; i < _stores.Count; i++)
+                var enabledStores = _stores.Where(s => Settings.IsStoreEnabled(s.StoreType)).ToList();
+                for (int i = 0; i < enabledStores.Count; i++)
                 {
-                    var store = _stores[i];
-                    SetStatus($"Checking login: {GetStoreDisplayName(store.StoreType)} ({i + 1}/{_stores.Count})...");
+                    var store = enabledStores[i];
+                    SetStatus($"Checking login: {GetStoreDisplayName(store.StoreType)} ({i + 1}/{enabledStores.Count})...");
                     await store.IsLoggedInAsync();
                     if (!store.IsLoggedIn)
                     {
@@ -109,10 +111,11 @@ namespace FreebieClaimer.Services
             SetBusy(true);
             try
             {
-                for (int i = 0; i < _stores.Count; i++)
+                var enabledStores = _stores.Where(s => Settings.IsStoreEnabled(s.StoreType)).ToList();
+                for (int i = 0; i < enabledStores.Count; i++)
                 {
-                    var store = _stores[i];
-                    SetStatus($"Scanning {GetStoreDisplayName(store.StoreType)} ({i + 1}/{_stores.Count})...");
+                    var store = enabledStores[i];
+                    SetStatus($"Scanning {GetStoreDisplayName(store.StoreType)} ({i + 1}/{enabledStores.Count})...");
                     try
                     {
                         var storeGames = await store.FetchFreeGamesAsync();
@@ -173,27 +176,57 @@ namespace FreebieClaimer.Services
                     var game = gamesToClaim[i];
                     SetStatus($"Claiming {i + 1}/{gamesToClaim.Count}: {game.Name}");
 
-                    if (game.Store == StoreType.EpicGames)
+                    if (!Settings.IsStoreEnabled(game.Store))
                     {
-                        var epicStore = _stores.FirstOrDefault(s => s.StoreType == StoreType.EpicGames);
-                        bool claimed = epicStore?.IsLoggedIn == true && await epicStore.ClaimGameAsync(game);
+                        SetStatus($"Skipping {game.Name}: {game.StoreName} is disabled in settings.");
+                        continue;
+                    }
 
-                        if (!claimed && Settings.EpicAutoOpenOffer && confirmEpicClaimAsync is not null)
+                    if (game.Store is StoreType.EpicGames or StoreType.Fab)
+                    {
+                        StoreClaimMode claimMode = game.Store == StoreType.Fab
+                            ? Settings.FabClaimMode
+                            : Settings.EpicClaimMode;
+
+                        if (claimMode == StoreClaimMode.ScanOnly)
                         {
-                            claimed = await confirmEpicClaimAsync(game);
+                            SetStatus($"Skipping {game.Name}: {game.StoreName} is set to scan only.");
+                            continue;
+                        }
+
+                        bool claimed;
+                        if (claimMode == StoreClaimMode.OpenInBrowser)
+                        {
+                            claimed = confirmEpicClaimAsync is not null && await confirmEpicClaimAsync(game);
+                        }
+                        else
+                        {
+                            var targetStore = _stores.FirstOrDefault(s => s.StoreType == game.Store);
+                            if (targetStore is null || !targetStore.IsLoggedIn)
+                            {
+                                SetStatus($"Skipping {game.Name}: not logged in to {game.StoreName}.");
+                                continue;
+                            }
+
+                            claimed = await targetStore.ClaimGameAsync(game);
+
+                            if (!claimed && game.Store == StoreType.EpicGames && confirmEpicClaimAsync is not null)
+                            {
+                                claimed = await confirmEpicClaimAsync(game);
+                            }
                         }
 
                         if (claimed)
                         {
                             game.IsClaimed = true;
                             await StorageManager.SaveGamesAsync(AllGames.ToList());
-                            Debug.WriteLine($"✅ Claimed: {game.Name} (Epic Games)");
+                            Debug.WriteLine($"✅ Claimed: {game.Name} ({game.StoreName})");
                         }
                         else
                         {
                             game.IsClaimed = false;
                             epicGamesNotClaimed.Add(game.Name);
-                            Debug.WriteLine($"❌ Epic claim did not complete: {game.Name}");
+                            Debug.WriteLine($"❌ {game.StoreName} claim did not complete: {game.Name}");
                         }
 
                         continue;
@@ -222,7 +255,7 @@ namespace FreebieClaimer.Services
                 await StorageManager.SaveGamesAsync(AllGames.ToList());
                 SetStatus(epicGamesNotClaimed.Count == 0
                     ? "Claiming complete."
-                    : $"Claiming complete. Epic games not claimed: {string.Join(", ", epicGamesNotClaimed)}.");
+                    : $"Claiming complete. Not claimed: {string.Join(", ", epicGamesNotClaimed)}.");
             }
             finally
             {
@@ -234,7 +267,7 @@ namespace FreebieClaimer.Services
 
         public async Task LoginToStoreAsync(StoreType targetStore)
         {
-            var store = _stores.FirstOrDefault(s => s.StoreType == targetStore); ;
+            var store = _stores.FirstOrDefault(s => s.StoreType == targetStore);
             SetBusy(true);
             try
             {

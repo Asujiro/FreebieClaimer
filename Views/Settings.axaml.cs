@@ -28,12 +28,17 @@ public partial class Settings : Window
         BrowserPathTextBox.Text = _settings.CustomBrowserPath;
         BrowserStatusText.Text = "The running Firefox session is not reused; Playwright launches a separate browser profile.";
         AutostartCheckBox.IsChecked = _settings.Autostart;
-        StartMinimizedCheckBox.IsChecked = false;
         KeepInTrayWhenClosingCheckBox.IsChecked = _settings.KeepInTrayWhenClosing;
         AutoSearchCheckBox.IsChecked = _settings.AutoSearchOnStartup;
         AutoClaimCheckBox.IsChecked = _settings.AutoClaimEnabled;
         ConfirmUnclaimedGameOpenCheckBox.IsChecked = _settings.ConfirmUnclaimedGameOpen;
-        EpicAutoOpenOfferCheckBox.IsChecked = _settings.EpicAutoOpenOffer;
+        EpicClaimModeComboBox.SelectedIndex = (int)_settings.EpicClaimMode;
+        FabClaimModeComboBox.SelectedIndex = (int)_settings.FabClaimMode;
+        EnableSteamCheckBox.IsChecked = _settings.EnableSteam;
+        EnableGogCheckBox.IsChecked = _settings.EnableGog;
+        EnableLunaCheckBox.IsChecked = _settings.EnableLuna;
+        EnableEpicCheckBox.IsChecked = _settings.EnableEpic;
+        EnableFabCheckBox.IsChecked = _settings.EnableFab;
     }
 
     private async void BrowseBrowserPathButton_Click(object sender, RoutedEventArgs e)
@@ -82,12 +87,21 @@ public partial class Settings : Window
         _settings.CustomBrowserPath = browserPath;
         _settings.BrowserEngine = browserEngine;
         _settings.Autostart = autostartEnabled;
-        _settings.StartMinimizedToTray = false;
         _settings.KeepInTrayWhenClosing = KeepInTrayWhenClosingCheckBox.IsChecked ?? false;
         _settings.AutoSearchOnStartup = AutoSearchCheckBox.IsChecked ?? false;
         _settings.AutoClaimEnabled = AutoClaimCheckBox.IsChecked ?? false;
         _settings.ConfirmUnclaimedGameOpen = ConfirmUnclaimedGameOpenCheckBox.IsChecked ?? false;
-        _settings.EpicAutoOpenOffer = EpicAutoOpenOfferCheckBox.IsChecked ?? false;
+        _settings.EpicClaimMode = EpicClaimModeComboBox.SelectedIndex is >= 0 and <= 2
+            ? (StoreClaimMode)EpicClaimModeComboBox.SelectedIndex
+            : StoreClaimMode.Auto;
+        _settings.FabClaimMode = FabClaimModeComboBox.SelectedIndex is >= 0 and <= 2
+            ? (StoreClaimMode)FabClaimModeComboBox.SelectedIndex
+            : StoreClaimMode.Auto;
+        _settings.EnableSteam = EnableSteamCheckBox.IsChecked ?? false;
+        _settings.EnableGog = EnableGogCheckBox.IsChecked ?? false;
+        _settings.EnableLuna = EnableLunaCheckBox.IsChecked ?? false;
+        _settings.EnableEpic = EnableEpicCheckBox.IsChecked ?? false;
+        _settings.EnableFab = EnableFabCheckBox.IsChecked ?? false;
         StorageManager.SaveSettings(_settings);
         Close();
     }

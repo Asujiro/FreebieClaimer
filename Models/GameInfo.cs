@@ -8,7 +8,8 @@ namespace FreebieClaimer.Models
         EpicGames,
         Gog,
         Luna,
-        Steam
+        Steam,
+        Fab,
     }
 
     public enum SubStoreType
@@ -49,6 +50,7 @@ namespace FreebieClaimer.Models
             StoreType.Gog => "GOG",
             StoreType.Luna => "Amazon Luna",
             StoreType.Steam => "Steam",
+            StoreType.Fab => "Fab",
             _ => Store.ToString()
         };
 

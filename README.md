@@ -1,6 +1,6 @@
 # Freebie Claimer
 
-A cross-platform desktop application for automatically claiming free games from Epic Games, Steam, GOG, and Amazon Luna.
+A cross-platform desktop application for automatically claiming free games and assets from Epic Games, Steam, GOG, Amazon Luna, and Fab.
 
 ## Features
 
@@ -66,10 +66,10 @@ self-contained AppImage with:
 
 Planned features and improvements:
 
-- [ ] **Fab support** – Discover and claim limited-time free assets from Epic's Fab marketplace
-- [ ] **GOG & Amazon Luna API updates** – Improve game discovery and claiming using APIs where possible instead of browser scraping
+- [x] **Fab support** – Discover and claim limited-time free assets from Epic's Fab marketplace
+- [ ] **GOG API updates** – Improve game discovery and claiming using APIs where possible instead of browser scraping
 - [ ] **Sorting & filtering** – Sort and filter the game list (e.g. by store, status, or title)
-- [ ] **Per-store toggles** – Enable or disable individual stores during fetching in settings
+- [x] **Per-store toggles** – Enable or disable individual stores during fetching in settings
 
 ## License
 

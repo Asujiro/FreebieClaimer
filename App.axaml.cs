@@ -53,17 +53,22 @@ public partial class App : Application
                 mainWindow.WindowState = WindowState.Normal;
                 mainWindow.Show();
 
-                var pickBrowser = new PickBrowser();
-                await pickBrowser.ShowDialog(mainWindow);
+                var initialSetup = new InitialSetup(Engine.Settings);
+                await initialSetup.ShowDialog(mainWindow);
 
-                if (string.IsNullOrWhiteSpace(pickBrowser.SelectedBrowserPath))
+                if (string.IsNullOrWhiteSpace(initialSetup.SelectedBrowserPath))
                 {
                     desktop.Shutdown();
                     return;
                 }
 
-                Engine.Settings.CustomBrowserPath = pickBrowser.SelectedBrowserPath;
-                Engine.Settings.BrowserEngine = BrowserUtils.GetEngineType(pickBrowser.SelectedBrowserPath);
+                Engine.Settings.CustomBrowserPath = initialSetup.SelectedBrowserPath;
+                Engine.Settings.BrowserEngine = BrowserUtils.GetEngineType(initialSetup.SelectedBrowserPath);
+                Engine.Settings.EnableSteam = initialSetup.EnableSteam;
+                Engine.Settings.EnableGog = initialSetup.EnableGog;
+                Engine.Settings.EnableLuna = initialSetup.EnableLuna;
+                Engine.Settings.EnableEpic = initialSetup.EnableEpic;
+                Engine.Settings.EnableFab = initialSetup.EnableFab;
                 Engine.Settings.IsFirstRun = false;
                 StorageManager.SaveSettings(Engine.Settings);
             }

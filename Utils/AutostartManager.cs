@@ -60,10 +60,13 @@ internal static class AutostartManager
 
     private static void SetLinuxAutostart(bool enabled)
     {
-        string configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")
-            ?? Path.Combine(
+        string? configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        if (string.IsNullOrWhiteSpace(configHome))
+        {
+            configHome = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 ".config");
+        }
         string autostartDirectory = Path.Combine(configHome, "autostart");
         string desktopFilePath = Path.Combine(autostartDirectory, $"{AppName}.desktop");
 

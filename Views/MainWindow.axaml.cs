@@ -59,6 +59,7 @@ public partial class MainWindow : Window
             GogLoginButton.IsEnabled = !isBusy;
             LunaLoginButton.IsEnabled = !isBusy;
             EpicLoginButton.IsEnabled = !isBusy;
+            FabLoginButton.IsEnabled = !isBusy;
             WorkProgressBar.IsVisible = isBusy;
         });
     }
@@ -133,6 +134,7 @@ public partial class MainWindow : Window
                 "GogLoginButton" => StoreType.Gog,
                 "LunaLoginButton" => StoreType.Luna,
                 "EpicLoginButton" => StoreType.EpicGames,
+                "FabLoginButton" => StoreType.Fab,
                 _ => null
             };
 
@@ -312,7 +314,7 @@ public partial class MainWindow : Window
             return false;
 
         return await ShowEpicDialogAsync(
-            "Confirm Epic Game",
+            $"Confirm {game.StoreName} Claim",
             $"Did you claim \"{game.Name}\" in your browser?",
             "Yes, claimed",
             "Not yet",
@@ -419,6 +421,7 @@ public partial class MainWindow : Window
                 StoreType.Steam => SteamLoginButton,
                 StoreType.Gog => GogLoginButton,
                 StoreType.Luna => LunaLoginButton,
+                StoreType.Fab => FabLoginButton,
                 _ => null
             };
 
@@ -430,6 +433,7 @@ public partial class MainWindow : Window
                     StoreType.Gog => GogLoginState,
                     StoreType.Luna => LunaLoginState,
                     StoreType.EpicGames => EpicLoginState,
+                    StoreType.Fab => FabLoginState,
                     _ => null
                 };
 
@@ -452,32 +456,48 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task LoadStoreIconsAsync()
+    private Task LoadStoreIconsAsync()
     {
-        await LoadStoreIconAsync("https://store.steampowered.com/favicon.ico", SteamStoreIcon, SteamIconFallback);
-        await LoadStoreIconAsync("https://www.gog.com/favicon.ico", GogStoreIcon, GogIconFallback);
-        await LoadStoreIconAsync("https://luna.amazon.com/favicon.ico", LunaStoreIcon, LunaIconFallback);
-        await LoadStoreIconAsync("https://store.epicgames.com/favicon.ico", EpicStoreIcon, EpicIconFallback);
+        return Task.WhenAll(
+            LoadStoreIconAsync(SteamStoreIcon, SteamIconFallback,
+                "https://store.steampowered.com/favicon.ico",
+                "https://www.google.com/s2/favicons?domain=store.steampowered.com&sz=64"),
+            LoadStoreIconAsync(GogStoreIcon, GogIconFallback,
+                "https://www.gog.com/favicon.ico",
+                "https://www.google.com/s2/favicons?domain=gog.com&sz=64"),
+            LoadStoreIconAsync(LunaStoreIcon, LunaIconFallback,
+                "https://luna.amazon.com/favicon.ico",
+                "https://www.google.com/s2/favicons?domain=luna.amazon.com&sz=64"),
+            LoadStoreIconAsync(EpicStoreIcon, EpicIconFallback,
+                "https://www.google.com/s2/favicons?domain=store.epicgames.com&sz=64",
+                "https://store.epicgames.com/favicon.ico"),
+            LoadStoreIconAsync(FabStoreIcon, FabIconFallback,
+                "https://www.google.com/s2/favicons?domain=fab.com&sz=64",
+                "https://www.fab.com/favicon.ico"));
     }
 
-    private static async Task LoadStoreIconAsync(string iconUrl, Image image, TextBlock fallback)
+    private static async Task LoadStoreIconAsync(Image image, TextBlock fallback, params string[] iconUrls)
     {
-        try
+        foreach (string iconUrl in iconUrls)
         {
-            byte[] data = await StoreIconClient.GetByteArrayAsync(iconUrl);
-            using var stream = new MemoryStream(data);
-            var bitmap = new Bitmap(stream);
-
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            try
             {
-                image.Source = bitmap;
-                image.IsVisible = true;
-                fallback.IsVisible = false;
-            });
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"Could not load store icon from {iconUrl}: {ex.Message}");
+                byte[] data = await StoreIconClient.GetByteArrayAsync(iconUrl);
+                using var stream = new MemoryStream(data);
+                var bitmap = new Bitmap(stream);
+
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    image.Source = bitmap;
+                    image.IsVisible = true;
+                    fallback.IsVisible = false;
+                });
+                return;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Could not load store icon from {iconUrl}: {ex.Message}");
+            }
         }
     }
 
