@@ -202,5 +202,92 @@ namespace FreebieClaimer.Utils
             return null;
         }
 
+        public static string FindChromePath()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                var candidates = new[]
+                {
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Google", "Chrome", "Application", "chrome.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Google", "Chrome", "Application", "chrome.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Google", "Chrome", "Application", "chrome.exe")
+                };
+
+                return candidates.FirstOrDefault(File.Exists)
+                    ?? ResolveExecutablePath("chrome.exe")
+                    ?? string.Empty;
+            }
+
+            var unixPaths = new[]
+            {
+                "/usr/bin/google-chrome",
+                "/usr/bin/google-chrome-stable",
+                "/usr/bin/chromium",
+                "/opt/google/chrome/chrome",
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+            };
+
+            return unixPaths.FirstOrDefault(File.Exists)
+                ?? ResolveExecutablePath("google-chrome")
+                ?? ResolveExecutablePath("chromium")
+                ?? string.Empty;
+        }
+
+        public static string FindBravePath()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                var candidates = new[]
+                {
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BraveSoftware", "Brave-Browser", "Application", "brave.exe")
+                };
+
+                return candidates.FirstOrDefault(File.Exists)
+                    ?? ResolveExecutablePath("brave.exe")
+                    ?? string.Empty;
+            }
+
+            var unixPaths = new[]
+            {
+                "/usr/bin/brave",
+                "/usr/bin/brave-browser",
+                "/opt/brave.com/brave/brave",
+                "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
+            };
+
+            return unixPaths.FirstOrDefault(File.Exists)
+                ?? ResolveExecutablePath("brave")
+                ?? ResolveExecutablePath("brave-browser")
+                ?? string.Empty;
+        }
+
+        public static string FindFirefoxPath()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                var candidates = new[]
+                {
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Mozilla Firefox", "firefox.exe"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Mozilla Firefox", "firefox.exe")
+                };
+
+                return candidates.FirstOrDefault(File.Exists)
+                    ?? ResolveExecutablePath("firefox.exe")
+                    ?? string.Empty;
+            }
+
+            var unixPaths = new[]
+            {
+                "/usr/bin/firefox",
+                "/opt/firefox/firefox",
+                "/Applications/Firefox.app/Contents/MacOS/firefox"
+            };
+
+            return unixPaths.FirstOrDefault(File.Exists)
+                ?? ResolveExecutablePath("firefox")
+                ?? string.Empty;
+        }
     }
 }

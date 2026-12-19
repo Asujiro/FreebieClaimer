@@ -28,7 +28,7 @@
                     <TextBlock Text="BROWSER" FontSize="11" FontWeight="Bold" Foreground="#FF8293AE" />
 
                     <Grid ColumnDefinitions="*,8,*,8,*">
-                        <Button Grid.Column="0" Name="ChromeButton" Content="Chrome / Chromium" Height="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="BrowserButton_Click" />
+                        <Button Grid.Column="0" Name="ChromeButton" Content="Chrome" Height="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="BrowserButton_Click" />
                         <Button Grid.Column="2" Name="BraveButton" Content="Brave" Height="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="BrowserButton_Click" />
                         <Button Grid.Column="4" Name="FirefoxButton" Content="Firefox" Height="36" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="BrowserButton_Click" />
                     </Grid>

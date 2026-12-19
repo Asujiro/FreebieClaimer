@@ -26,7 +26,7 @@ public partial class Settings : Window
     private void LoadSettings()
     {
         BrowserPathTextBox.Text = _settings.CustomBrowserPath;
-        BrowserStatusText.Text = "The running Firefox session is not reused; Playwright launches a separate browser profile.";
+        BrowserStatusText.Text = "Freebie Claimer uses isolated browser profiles and does not touch your personal browser session.";
         AutostartCheckBox.IsChecked = _settings.Autostart;
         KeepInTrayWhenClosingCheckBox.IsChecked = _settings.KeepInTrayWhenClosing;
         AutoSearchCheckBox.IsChecked = _settings.AutoSearchOnStartup;
@@ -39,6 +39,29 @@ public partial class Settings : Window
         EnableLunaCheckBox.IsChecked = _settings.EnableLuna;
         EnableEpicCheckBox.IsChecked = _settings.EnableEpic;
         EnableFabCheckBox.IsChecked = _settings.EnableFab;
+    }
+
+    private void BrowserButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+
+        string foundPath = button.Name switch
+        {
+            "ChromeButton" => BrowserUtils.FindChromePath(),
+            "BraveButton" => BrowserUtils.FindBravePath(),
+            "FirefoxButton" => BrowserUtils.FindFirefoxPath(),
+            _ => string.Empty
+        };
+
+        if (!string.IsNullOrWhiteSpace(foundPath))
+        {
+            BrowserPathTextBox.Text = foundPath;
+            BrowserStatusText.Text = $"Selected: {foundPath}";
+        }
+        else
+        {
+            BrowserStatusText.Text = "Browser not found automatically. Use Browse or enter the executable path manually.";
+        }
     }
 
     private async void BrowseBrowserPathButton_Click(object sender, RoutedEventArgs e)
