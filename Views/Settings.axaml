@@ -44,6 +44,7 @@
                         <CheckBox Name="AutoSearchCheckBox" Content="Scan stores automatically on app startup" />
                         <CheckBox Name="AutoClaimCheckBox" Content="Automatically claim available games on app startup" />
                         <CheckBox Name="ConfirmUnclaimedGameOpenCheckBox" Content="Ask if an unclaimed game was claimed after opening its offer" />
+                        <CheckBox Name="CheckForUpdatesCheckBox" Content="Check for updates on startup" />
                         <TextBlock Name="AutostartStatusText" TextWrapping="Wrap" FontSize="12" Foreground="#FF8293AE" />
                     </StackPanel>
                 </Border>

@@ -23,6 +23,7 @@ namespace FreebieClaimer.Models
         public bool AutoSearchOnStartup { get; set; } = true;
         public bool AutoClaimEnabled { get; set; } = true;
         public bool ConfirmUnclaimedGameOpen { get; set; } = true;
+        public bool CheckForUpdatesOnStartup { get; set; } = true;
 
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public StoreClaimMode EpicClaimMode { get; set; } = StoreClaimMode.Auto;
