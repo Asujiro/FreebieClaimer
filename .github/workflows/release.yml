@@ -12,8 +12,21 @@ permissions:
   contents: write
 
 jobs:
+  prepare:
+    name: Generate Release Tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - name: Generate release tag
+        id: meta
+        run: |
+          TAG="v$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
   build-linux:
     name: Build Linux AppImage
+    needs: [prepare]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -33,6 +46,7 @@ jobs:
       - name: Build AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
+          APP_VERSION: ${{ needs.prepare.outputs.tag }}
         run: |
           chmod +x packaging/build-linux.sh
           ./packaging/build-linux.sh
@@ -46,6 +60,7 @@ jobs:
 
   build-windows:
     name: Build Windows x64
+    needs: [prepare]
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -58,11 +73,15 @@ jobs:
 
       - name: Publish Windows build
         shell: pwsh
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.tag }}
         run: |
           dotnet publish FreebieClaimer.csproj `
             --configuration Release `
             --runtime win-x64 `
             --self-contained true `
+            -p:InformationalVersion="$env:APP_VERSION" `
+            -p:IncludeSourceRevisionInInformationalVersion=false `
             --output artifacts/win-x64
 
       - name: Build Windows Installer (Inno Setup)
@@ -86,7 +105,7 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: [build-linux, build-windows]
+    needs: [prepare, build-linux, build-windows]
     runs-on: ubuntu-latest
     steps:
       - name: Download build artifacts
@@ -95,19 +114,13 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Generate release tag
-        id: meta
-        run: |
-          TAG="v$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ steps.meta.outputs.tag }}" \
+          gh release create "${{ needs.prepare.outputs.tag }}" \
             release-assets/FreebieClaimer-x86_64.AppImage \
             release-assets/FreebieClaimer-Setup.exe \
             --repo "${{ github.repository }}" \
-            --title "Freebie Claimer ${{ steps.meta.outputs.tag }}" \
+            --title "Freebie Claimer ${{ needs.prepare.outputs.tag }}" \
             --generate-notes

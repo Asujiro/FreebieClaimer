@@ -32,6 +32,7 @@ public partial class Settings : Window
         AutoSearchCheckBox.IsChecked = _settings.AutoSearchOnStartup;
         AutoClaimCheckBox.IsChecked = _settings.AutoClaimEnabled;
         ConfirmUnclaimedGameOpenCheckBox.IsChecked = _settings.ConfirmUnclaimedGameOpen;
+        CheckForUpdatesCheckBox.IsChecked = _settings.CheckForUpdatesOnStartup;
         EpicClaimModeComboBox.SelectedIndex = (int)_settings.EpicClaimMode;
         FabClaimModeComboBox.SelectedIndex = (int)_settings.FabClaimMode;
         EnableSteamCheckBox.IsChecked = _settings.EnableSteam;
@@ -114,6 +115,7 @@ public partial class Settings : Window
         _settings.AutoSearchOnStartup = AutoSearchCheckBox.IsChecked ?? false;
         _settings.AutoClaimEnabled = AutoClaimCheckBox.IsChecked ?? false;
         _settings.ConfirmUnclaimedGameOpen = ConfirmUnclaimedGameOpenCheckBox.IsChecked ?? false;
+        _settings.CheckForUpdatesOnStartup = CheckForUpdatesCheckBox.IsChecked ?? false;
         _settings.EpicClaimMode = EpicClaimModeComboBox.SelectedIndex is >= 0 and <= 2
             ? (StoreClaimMode)EpicClaimModeComboBox.SelectedIndex
             : StoreClaimMode.Auto;

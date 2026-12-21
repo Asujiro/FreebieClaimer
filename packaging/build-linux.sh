@@ -30,11 +30,18 @@ fi
 
 mkdir -p "$PUBLISH_DIR" "$APP_DIR/usr/share/icons/hicolor/256x256/apps" "$APP_DIR/usr/share/applications" "$APP_DIR/usr/share/metainfo" "$OUTPUT_DIR"
 
-dotnet publish "$PROJECT_DIR/FreebieClaimer.csproj" \
-    --configuration Release \
-    --runtime linux-x64 \
-    --self-contained true \
+PUBLISH_ARGS=(
+    "$PROJECT_DIR/FreebieClaimer.csproj"
+    --configuration Release
+    --runtime linux-x64
+    --self-contained true
     --output "$PUBLISH_DIR"
+)
+if [[ -n "${APP_VERSION:-}" ]]; then
+    PUBLISH_ARGS+=("-p:InformationalVersion=$APP_VERSION" "-p:IncludeSourceRevisionInInformationalVersion=false")
+fi
+
+dotnet publish "${PUBLISH_ARGS[@]}"
 
 cat > "$APP_DIR/AppRun" <<'EOF'
 #!/usr/bin/env sh

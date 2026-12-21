@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private static readonly SemaphoreSlim _actionLock = new SemaphoreSlim(1, 1);
     private TrayIcon? _trayIcon;
     private bool _isExiting;
+    private string? _latestReleaseUrl;
     internal bool HasTrayIcon => _trayIcon is not null;
     public ObservableCollection<GameInfo> FreeGames => _appEngine.AllGames;
 
@@ -45,6 +46,33 @@ public partial class MainWindow : Window
         _appEngine.IsBusyChanged += OnEngineIsBusyChanged;
         _appEngine.StatusChanged += OnEngineStatusChanged;
         _ = LoadStoreIconsAsync();
+        if (_appEngine.Settings.CheckForUpdatesOnStartup)
+            _ = CheckForUpdatesAsync();
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        var update = await UpdateChecker.CheckForUpdateAsync();
+        if (update is null)
+            return;
+
+        _latestReleaseUrl = update.ReleaseUrl;
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            UpdateBannerText.Text = $"Update available: {update.LatestVersion}";
+            UpdateBanner.IsVisible = true;
+        });
+    }
+
+    private void OpenUpdateUrl_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(_latestReleaseUrl))
+            TryOpenUrl(_latestReleaseUrl);
+    }
+
+    private void DismissUpdateBanner_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateBanner.IsVisible = false;
     }
 
     private void OnEngineIsBusyChanged(object? sender, bool isBusy)

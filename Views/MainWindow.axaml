@@ -96,8 +96,8 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,2,2,18">
+        <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*,Auto">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,2,2,14">
                 <StackPanel Spacing="4" VerticalAlignment="Center">
                     <TextBlock Text="Available games" FontSize="22" FontWeight="Bold" />
                     <TextBlock Text="Free offers across your connected stores" FontSize="12" Foreground="#FF89909E" />
@@ -110,7 +110,43 @@
                 </Button>
             </Grid>
 
-            <Border Grid.Row="1" Background="#FF131519" BorderBrush="#FF252932" BorderThickness="1" CornerRadius="10" Padding="1">
+            <Border Grid.Row="1"
+                    Name="UpdateBanner"
+                    IsVisible="False"
+                    Background="#FF132238"
+                    BorderBrush="#FF285896"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12,8"
+                    Margin="0,0,0,12">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Grid.Column="0"
+                               Name="UpdateBannerText"
+                               Text="A new version is available."
+                               FontSize="12"
+                               Foreground="#FFD8E8FF"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="1"
+                            Content="Download"
+                            Height="28"
+                            Padding="12,0"
+                            Margin="10,0,6,0"
+                            Background="#FF1769D2"
+                            BorderBrush="#FF287CE4"
+                            Click="OpenUpdateUrl_Click" />
+                    <Button Grid.Column="2"
+                            Content="✕"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            Click="DismissUpdateBanner_Click" />
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="2" Background="#FF131519" BorderBrush="#FF252932" BorderThickness="1" CornerRadius="10" Padding="1">
                 <DataGrid Name="GamesDataGrid"
                           ItemsSource="{Binding FreeGames}"
                           AutoGenerateColumns="False"
@@ -148,7 +184,7 @@
                 </DataGrid>
             </Border>
 
-            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="2,14,2,0">
+            <Grid Grid.Row="3" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="2,14,2,0">
                 <StackPanel Spacing="6" VerticalAlignment="Center" Margin="0,0,18,0">
                     <TextBlock Name="StatusText" Text="Ready" FontSize="11" Foreground="#FFB8C6DC" />
                     <ProgressBar Grid.Row="1"
