@@ -110,41 +110,55 @@
                 </Button>
             </Grid>
 
-            <Border Grid.Row="1"
-                    Name="UpdateBanner"
-                    IsVisible="False"
-                    Background="#FF132238"
-                    BorderBrush="#FF285896"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="12,8"
-                    Margin="0,0,0,12">
-                <Grid ColumnDefinitions="*,Auto,Auto">
-                    <TextBlock Grid.Column="0"
-                               Name="UpdateBannerText"
-                               Text="A new version is available."
-                               FontSize="12"
-                               Foreground="#FFD8E8FF"
-                               VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
-                    <Button Grid.Column="1"
-                            Content="Download"
-                            Height="28"
-                            Padding="12,0"
-                            Margin="10,0,6,0"
-                            Background="#FF1769D2"
-                            BorderBrush="#FF287CE4"
-                            Click="OpenUpdateUrl_Click" />
-                    <Button Grid.Column="2"
-                            Content="✕"
-                            Width="28"
-                            Height="28"
-                            Padding="0"
-                            HorizontalContentAlignment="Center"
-                            VerticalContentAlignment="Center"
-                            Click="DismissUpdateBanner_Click" />
-                </Grid>
-            </Border>
+            <Grid Grid.Row="1"
+                  Name="UpdateBanner"
+                  IsVisible="False"
+                  ClipToBounds="False"
+                  Margin="0,4,0,12">
+                <Border Background="#FF132238"
+                        BorderBrush="#FF285896"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="14,10,10,10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Name="UpdateBannerText"
+                                   Text="A new version is available."
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="#FFD8E8FF"
+                                   HorizontalAlignment="Left"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Column="1"
+                                Content="Download"
+                                Height="32"
+                                MinWidth="96"
+                                Padding="14,0"
+                                Margin="12,0,0,0"
+                                CornerRadius="6"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center"
+                                Background="#FF1769D2"
+                                BorderBrush="#FF287CE4"
+                                Click="OpenUpdateUrl_Click" />
+                    </Grid>
+                </Border>
+                <Button Content="✕"
+                        Width="22"
+                        Height="22"
+                        Padding="0"
+                        FontSize="10"
+                        CornerRadius="11"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        Margin="0,-8,-6,0"
+                        Background="#FF1C2330"
+                        BorderBrush="#FF365580"
+                        Click="DismissUpdateBanner_Click" />
+            </Grid>
 
             <Border Grid.Row="2" Background="#FF131519" BorderBrush="#FF252932" BorderThickness="1" CornerRadius="10" Padding="1">
                 <DataGrid Name="GamesDataGrid"
